@@ -104,7 +104,7 @@ def add_header_footer(doc):
     hp = hdr.paragraphs[0]
     hp.text = ""
     hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    r = hp.add_run("Database Systems Lab  \u2022  Mid Term Project  \u2022  Bank Accounts and Transactions Management System")
+    r = hp.add_run("Bank Accounts and Transactions Management System")
     r.font.size = Pt(8)
     r.font.color.rgb = MUTED
     r.font.name = "Calibri"

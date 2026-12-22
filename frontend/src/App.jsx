@@ -7,6 +7,7 @@ import {
   Landmark,
   LayoutDashboard,
   RefreshCw,
+  TerminalSquare,
   Users,
 } from 'lucide-react';
 import { fetchAccounts, fetchBranches, fetchCustomers, fetchLoans, fetchTransactions } from './api';
@@ -23,6 +24,8 @@ import { AccountsView } from '@/views/AccountsView';
 import { TransactionsView } from '@/views/TransactionsView';
 import { CustomersView } from '@/views/CustomersView';
 import { LoansView } from '@/views/LoansView';
+import { DatabaseView } from '@/views/DatabaseView';
+import { SqlPlaygroundView } from '@/views/SqlPlaygroundView';
 import { cn } from '@/lib/utils';
 
 const NAV = [
@@ -67,6 +70,20 @@ const NAV = [
     icon: Landmark,
     title: 'Loans',
     subtitle: 'Loan portfolio by branch, borrower and interest rate.',
+  },
+  {
+    id: 'database',
+    label: 'Database',
+    icon: Database,
+    title: 'Database explorer',
+    subtitle: 'Browse every table and view in the schema, with columns, keys and rows.',
+  },
+  {
+    id: 'sql',
+    label: 'SQL Playground',
+    icon: TerminalSquare,
+    title: 'SQL Playground',
+    subtitle: 'Run SELECT, WITH, CREATE VIEW and DROP VIEW statements and inspect the results.',
   },
 ];
 
@@ -169,7 +186,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-base font-bold leading-tight tracking-tight">PakBank</h1>
-              <p className="text-[11px] text-muted-foreground">Banking Operations Console</p>
+              <p className="text-[11px] text-muted-foreground">Oracle Database 23ai · Node.js Thin Mode · React</p>
             </div>
           </div>
 
@@ -238,11 +255,11 @@ export default function App() {
                 Data source
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                Oracle FreeSQL via the Express API. Use the source switch in the header to open the MongoDB banking app.
+                Oracle Database 23ai via the Express API. Use the source switch in the header to open the MongoDB banking app.
               </p>
             </div>
             <p className="px-1 text-[10px] leading-relaxed text-muted-foreground">
-              COMSATS University Islamabad · Database Systems Lab · BCS-3B
+              COMSATS University Islamabad
             </p>
           </div>
         </aside>
@@ -284,6 +301,8 @@ export default function App() {
               {activeView === 'transactions' && <TransactionsView transactions={transactions} />}
               {activeView === 'customers' && <CustomersView customers={customers} />}
               {activeView === 'loans' && <LoansView loans={loans} />}
+              {activeView === 'database' && <DatabaseView />}
+              {activeView === 'sql' && <SqlPlaygroundView />}
             </>
           )}
         </main>

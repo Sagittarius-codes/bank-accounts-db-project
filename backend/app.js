@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
-const { initPool, closePool, query } = require('./db');
+const { initPool, closePool, getPool, query } = require('./db');
 const { initMongo, closeMongo } = require('./mongo/db');
 const mongoRoutes = require('./mongo/routes');
 
@@ -275,6 +275,170 @@ app.get('/api/loans', async (_req, res) => {
     res.json(rows);
   } catch (err) {
     handleOracleError(res, err, 'fetch loans');
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Schema browser + read-only SQL playground (Oracle source)
+// ---------------------------------------------------------------------------
+const SAFE_IDENTIFIER = /^[A-Z0-9_$#]+$/;
+
+function assertIdentifier(name) {
+  const upper = String(name || '').toUpperCase();
+  if (!SAFE_IDENTIFIER.test(upper)) {
+    const err = new Error(`Invalid database object name: ${name}`);
+    err.errorNum = 942;
+    throw err;
+  }
+  return upper;
+}
+
+// GET /api/schema/tables - every table and view in the schema, with row counts
+app.get('/api/schema/tables', async (_req, res) => {
+  try {
+    const objects = await query(`
+      SELECT table_name AS name, 'TABLE' AS kind FROM user_tables
+      UNION ALL
+      SELECT view_name  AS name, 'VIEW'  AS kind FROM user_views
+      ORDER BY 1
+    `);
+
+    const result = [];
+    for (const obj of objects) {
+      const name = assertIdentifier(obj.name);
+      const countRows = await query(`SELECT COUNT(*) AS cnt FROM "${name}"`);
+      result.push({ name, kind: obj.kind, rows: countRows[0].cnt });
+    }
+    res.json(result);
+  } catch (err) {
+    handleOracleError(res, err, 'list schema objects');
+  }
+});
+
+// GET /api/schema/tables/:name?page=1&limit=20 - columns + paginated rows
+app.get('/api/schema/tables/:name', async (req, res) => {
+  try {
+    const name = assertIdentifier(req.params.name);
+    const exists = await query(
+      `SELECT 1 AS found FROM user_tables WHERE table_name = :n
+       UNION ALL
+       SELECT 1 FROM user_views WHERE view_name = :n`,
+      { n: name }
+    );
+    if (exists.length === 0) {
+      return res.status(404).json({ error: `Object ${name} was not found in this schema.` });
+    }
+
+    const [columnRows, pkRows] = await Promise.all([
+      query(
+        `SELECT column_name, data_type, data_length, data_precision, data_scale, nullable
+         FROM   user_tab_columns
+         WHERE  table_name = :n
+         ORDER BY column_id`,
+        { n: name }
+      ),
+      query(
+        `SELECT cc.column_name
+         FROM   user_constraints uc
+         JOIN   user_cons_columns cc ON cc.constraint_name = uc.constraint_name
+         WHERE  uc.constraint_type = 'P' AND uc.table_name = :n`,
+        { n: name }
+      ),
+    ]);
+    const pkSet = new Set(pkRows.map((r) => r.column_name));
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const total = (await query(`SELECT COUNT(*) AS cnt FROM "${name}"`))[0].cnt;
+    const rows = await query(
+      `SELECT * FROM "${name}" ORDER BY 1 OFFSET :off ROWS FETCH NEXT :lim ROWS ONLY`,
+      { off: (page - 1) * limit, lim: limit }
+    );
+
+    res.json({
+      name,
+      columns: columnRows.map((c) => ({
+        name: c.column_name,
+        type: c.data_type,
+        length: c.data_length,
+        precision: c.data_precision,
+        scale: c.data_scale,
+        nullable: c.nullable === 'Y',
+        primaryKey: pkSet.has(c.column_name),
+      })),
+      rows,
+      total,
+      page,
+      limit,
+      pageCount: Math.max(1, Math.ceil(total / limit)),
+    });
+  } catch (err) {
+    handleOracleError(res, err, 'read table');
+  }
+});
+
+// POST /api/sql/run  { sql } - SELECT / WITH / CREATE VIEW / DROP VIEW only
+app.post('/api/sql/run', async (req, res) => {
+  const raw = String(req.body?.sql || '').trim();
+  if (!raw) return res.status(400).json({ error: 'SQL text is required.' });
+
+  const cleaned = raw.replace(/;\s*$/, '').trim();
+  if (!cleaned) return res.status(400).json({ error: 'SQL text is required.' });
+  if (cleaned.includes(';')) {
+    return res.status(400).json({ error: 'Only a single SQL statement can be run at a time.' });
+  }
+
+  const withoutComments = cleaned
+    .replace(/--[^\n]*/g, ' ')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .trim();
+  const first = withoutComments.split(/\s+/)[0].toUpperCase();
+  const isCreateView = /^CREATE\s+(OR\s+REPLACE\s+)?VIEW\b/i.test(withoutComments);
+  const isDropView = /^DROP\s+VIEW\b/i.test(withoutComments);
+  const isSelect = first === 'SELECT' || first === 'WITH';
+
+  if (!isSelect && !isCreateView && !isDropView) {
+    return res.status(400).json({
+      error: 'Only SELECT, WITH, CREATE VIEW and DROP VIEW statements are allowed in the playground.',
+    });
+  }
+  if (/\b(INSERT|UPDATE|DELETE|MERGE|TRUNCATE|ALTER|GRANT|REVOKE|EXECUTE|BEGIN|DECLARE)\b/i.test(withoutComments)) {
+    return res.status(400).json({ error: 'Only read-only SQL is allowed in the playground.' });
+  }
+
+  let connection;
+  try {
+    connection = await getPool().getConnection();
+    const result = await connection.execute(cleaned, [], {
+      outFormat: require('oracledb').OUT_FORMAT_OBJECT,
+      maxRows: 500,
+      autoCommit: false,
+    });
+
+    if (result.rows) {
+      res.json({
+        kind: 'rows',
+        columns: (result.metaData || []).map((m) => m.name),
+        rows: result.rows,
+        rowCount: result.rows.length,
+        truncated: result.rows.length >= 500,
+      });
+    } else {
+      res.json({
+        kind: 'command',
+        message: 'Statement executed successfully.',
+        rowsAffected: result.rowsAffected ?? null,
+      });
+    }
+  } catch (err) {
+    const errorNum = typeof err.errorNum === 'number' ? err.errorNum : null;
+    res.status(400).json({
+      error: 'SQL execution failed',
+      oraCode: errorNum !== null ? `ORA-${String(errorNum).padStart(5, '0')}` : null,
+      message: err.message,
+    });
+  } finally {
+    if (connection) await connection.close();
   }
 });
 

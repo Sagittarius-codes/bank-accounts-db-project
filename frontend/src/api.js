@@ -26,4 +26,11 @@ export const fetchCustomers = () => api.get('/customers').then((r) => r.data);
 
 export const fetchLoans = () => api.get('/loans').then((r) => r.data);
 
+export const fetchSchemaObjects = () => api.get('/schema/tables').then((r) => r.data);
+
+export const fetchSchemaObject = (name, page = 1, limit = 15) =>
+  api.get(`/schema/tables/${encodeURIComponent(name)}`, { params: { page, limit } }).then((r) => r.data);
+
+export const runSql = (sql) => api.post('/sql/run', { sql }).then((r) => r.data);
+
 export default api;

@@ -51,6 +51,9 @@ const result = await connection.execute(sql, binds, { outFormat: oracledb.OUT_FO
             ["GET /api/customers", "Customers with phones, account count and a flag showing whether they are also employees.", "\u2014", "CUSTOMER, PERSON, EMPLOYEE, CUSTOMER_PHONE, ACCOUNT_OWNER"],
             ["GET /api/transactions", "Transaction log with account, city and resolved initiator name and role. Optional `?city=` filter.", "`:city` (nullable)", "TRANSACTION_LOG, ACCOUNT, BRANCH, TRANSACTION_INITIATOR, CUSTOMER, EMPLOYEE, PERSON"],
             ["GET /api/loans", "Loans with borrower and branch names.", "\u2014", "LOAN, BRANCH, PERSON"],
+            ["GET /api/schema/tables", "Every table and view in the schema with its current row count.", "\u2014", "USER_TABLES, USER_VIEWS, each object"],
+            ["GET /api/schema/tables/:name", "Column metadata (type, PK, nullability) plus one page of rows. The object name is checked against USER_TABLES/USER_VIEWS before it is quoted into the query.", "`:name`, `:off`, `:lim`", "USER_TAB_COLUMNS, USER_CONSTRAINTS, the selected object"],
+            ["POST /api/sql/run", "Runs one statement from the SQL playground. Only SELECT, WITH, CREATE VIEW and DROP VIEW are accepted, and DML keywords are rejected.", "none (validated text)", "any readable object"],
         ],
         widths=[1.35, 2.15, 0.85, 2.15],
         size=7.4,
@@ -88,11 +91,13 @@ const result = await connection.execute(sql, binds, { outFormat: oracledb.OUT_FO
 
     doc.add_heading("8.2 Frontend (React + Axios)", level=2)
     para(doc,
-         "The dashboard is a single `App.jsx` component with six tabs \u2014 Overview, Branches, Accounts, "
-         "Transactions, Customers and Loans \u2014 plus a KPI strip that is always visible. Axios is configured "
-         "once in `api.js` with a base URL of `/api`; Vite proxies `/api` to `http://localhost:5000` during "
-         "development, so no CORS configuration is needed locally and the same code works behind a reverse "
-         "proxy in production.")
+         "The dashboard is a responsive sidebar shell with **eight views** \u2014 Overview, Branches, Accounts, "
+         "Transactions, Customers, Loans, Database and SQL Playground \u2014 plus a KPI strip that is always "
+         "visible. Axios is configured once in `api.js` with a base URL of `/api`; Vite proxies `/api` to "
+         "`http://localhost:5000` during development, so no CORS configuration is needed locally and the "
+         "same code works behind a reverse proxy in production. Styling uses Tailwind CSS with shadcn-style "
+         "primitives, variable fonts (Inter for text, Manrope for headings), staggered entrance animations "
+         "and a light/dark theme, all of which respect `prefers-reduced-motion`.")
     data_table(
         doc,
         ["Feature", "Implementation"],
@@ -102,11 +107,14 @@ const result = await connection.execute(sql, binds, { outFormat: oracledb.OUT_FO
             ["Branches KPI", "Counts the branches in the current city scope."],
             ["Transactions KPI", "Counts the transactions returned for the current city."],
             ["City filter", "A `<select>` populated from the distinct cities in `/api/branches`; changing it re-queries `/api/accounts` and `/api/transactions` with `?city=`."],
-            ["Branch inspector", "Clicking *Inspect Branch Accounts* calls `/api/branches/:id/accounts` and renders the branch\u2019s accounts in a nested table."],
+            ["Branch inspector", "Clicking *Inspect Branch Accounts* calls `/api/branches/:id/accounts` and renders the branch\u2019s accounts in a nested dialog."],
             ["Customers tab", "Shows e-mail and phone list; customers who are also employees get an \u201cAlso Employee\u201d badge (overlapping specialisation made visible)."],
             ["Transactions tab", "Shows the resolved initiator name and role, which exercises the union type in the UI."],
+            ["Database explorer", "Lists all 12 tables/views with row counts; selecting one shows its columns (PK and NOT NULL markers) and paginated rows via `/api/schema/tables/:name`."],
+            ["SQL Playground", "Monospace editor with Ctrl+Enter, guarded execution through `/api/sql/run`, tabular results, Oracle error codes, and a library of **37 sample queries** in 8 categories (joins, aggregation, subqueries, set operators, CTEs, window functions, CASE, views)."],
+            ["View lifecycle samples", "Create a view, query it, then drop it \u2014 all from the browser, demonstrating DDL as well as DML-free querying."],
             ["Error banner", "Displays the API\u2019s `error`, `oraCode` and `message` when a request fails."],
-            ["Responsive layout", "CSS grid with `auto-fit`/`minmax` for KPI cards and branch cards; tables scroll horizontally inside `.table-wrap` on narrow screens."],
+            ["Responsive layout", "CSS grid with `auto-fit`/`minmax` for KPI cards and branch cards; a collapsible sidebar and horizontally scrollable tables on narrow screens."],
         ],
         widths=[1.55, 4.95],
         size=8.2,
@@ -118,8 +126,21 @@ const result = await connection.execute(sql, binds, { outFormat: oracledb.OUT_FO
          "monetary values are formatted as `PKR` with two decimals and grouped thousands, so large balances "
          "remain readable.")
 
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(8)
+    p.add_run().add_picture(str(ROOT / "report" / "_ui_preview" / "ui2-overview.png"), width=Inches(6.3))
+    cap(doc, "Figure 8.1 \u2014 The upgraded Oracle dashboard: sidebar navigation, staggered KPI cards, gradient charts, "
+             "custom fonts and a light/dark theme.")
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run().add_picture(str(ROOT / "report" / "_ui_preview" / "ui2-sql-result.png"), width=Inches(6.3))
+    cap(doc, "Figure 8.2 \u2014 The SQL Playground: a sample query executed against Oracle, with the result grid and the "
+             "sample library on the right.")
+
     doc.add_heading("8.3 Request Flow", level=2)
-    code_block(doc, """Browser (React)                Express (Node.js)              Oracle FreeSQL
+    code_block(doc, """Browser (React)                Express (Node.js)              Oracle Database
      |                              |                              |
      |-- GET /api/accounts?city= -->|                              |
      |                              |-- pool.getConnection() ----->|
@@ -129,7 +150,7 @@ const result = await connection.execute(sql, binds, { outFormat: oracledb.OUT_FO
      |<-- 200 application/json -----|                              |
      |  setAccounts(rows) -> render |                              |""")
     para(doc, "Because the pool is created once at start-up and reused, each request costs a round-trip "
-              "rather than a new TLS handshake, which matters on a hosted database behind a WAN.")
+              "rather than a new TLS handshake, which matters on a remote database behind a WAN.")
 
     doc.add_heading("8.4 Build and Run", level=2)
     code_block(doc, """# Backend

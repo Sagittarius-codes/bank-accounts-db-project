@@ -80,6 +80,7 @@ async function query(sql, binds = {}) {
 module.exports = {
   initPool,
   closePool,
+  getPool,
   query,
   oracledb,
 };

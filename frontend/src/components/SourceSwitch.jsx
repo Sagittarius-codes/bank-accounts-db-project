@@ -11,7 +11,7 @@ export function SourceSwitch({ current, className = '' }) {
   const navigate = useNavigate();
 
   const options = [
-    { id: 'oracle', label: 'Oracle FreeSQL', target: '/' },
+    { id: 'oracle', label: 'Oracle 23ai', target: '/' },
     { id: 'mongo', label: 'MongoDB', target: '/bank' },
   ];
 

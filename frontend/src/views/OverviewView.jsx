@@ -74,7 +74,7 @@ export function OverviewView({ branches, accounts, transactions, loans, city, on
 
   return (
     <div className="animate-fade-in space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Balance"
           value={totalBalance.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -114,6 +114,12 @@ export function OverviewView({ branches, accounts, transactions, loans, city, on
             ) : (
               <ResponsiveContainer width="100%" height={270}>
                 <BarChart data={cityData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="balanceGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0f766e" stopOpacity={0.95} />
+                      <stop offset="100%" stopColor="#2dd4bf" stopOpacity={0.75} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                   <XAxis dataKey="city" tickLine={false} axisLine={false} fontSize={12} stroke="hsl(var(--muted-foreground))" />
                   <YAxis
@@ -128,7 +134,7 @@ export function OverviewView({ branches, accounts, transactions, loans, city, on
                     contentStyle={tooltipStyle}
                     formatter={(value, name) => [fmtPKR(value), name === 'balance' ? 'Total balance' : name]}
                   />
-                  <Bar dataKey="balance" radius={[6, 6, 0, 0]} fill="#0f766e" maxBarSize={64} isAnimationActive={false} />
+                  <Bar dataKey="balance" radius={[6, 6, 0, 0]} fill="url(#balanceGradient)" maxBarSize={64} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             )}

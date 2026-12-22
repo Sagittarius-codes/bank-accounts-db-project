@@ -1,7 +1,6 @@
 # Bank Accounts and Transactions Management System
 
-**Database Systems Lab — Mid Term Project**
-COMSATS University Islamabad · Section BCS-3B · Submitted to Dr. Rubina Adnan
+COMSATS University Islamabad
 
 Two complete implementations of the same banking domain, served from one React UI:
 
@@ -22,6 +21,7 @@ bank-accounts-db-project/
 │   ├── schema.sql               Re-runnable cleanup + sequences + 12 tables + constraints + triggers
 │   ├── data.sql                 30 persons / 14 accounts / 35 transactions, UPDATEs, DELETEs, COMMIT
 │   ├── queries.sql              Queries A–F (JOIN, GROUP BY, subquery, INTERSECT, MINUS, UNION)
+│   ├── sample_queries.sql       37 playground examples (joins, subqueries, windows, views…)
 │   └── constraint_tests.sql     4 failing CHECK tests (ORA-02290) + 2 bonus tests
 ├── backend/
 │   ├── app.js                   Express app (Oracle + MongoDB routes)
@@ -38,8 +38,10 @@ bank-accounts-db-project/
 │   └── .env.example
 ├── frontend/
 │   └── src/
-│       ├── App.jsx              Oracle analytics console
-│       ├── views/               Overview, Branches, Accounts, Transactions, Customers, Loans
+│       ├── App.jsx              Oracle console shell (8 views)
+│       ├── views/               Overview, Branches, Accounts, Transactions, Customers, Loans,
+│       │                        Database explorer, SQL Playground
+│       ├── oracle/sampleQueries.js  37 SQL samples used by the playground
 │       ├── mongo/               MongoDB banking app (login + role workspaces)
 │       └── components/ui/       shadcn-style primitives (Tailwind)
 ├── diagrams/                    Two EER diagrams (Mermaid source + PNG)
@@ -122,6 +124,8 @@ ACCOUNT 13, SAVINGS_ACCOUNT 7, CHECKING_ACCOUNT 6, ACCOUNT_OWNER 17,
 TRANSACTION_INITIATOR 5, TRANSACTION_LOG 33, LOAN 8.
 
 The 50-page report covers UNF → 1NF → 2NF → 3NF → BCNF, all FDs and candidate keys, the EER mapping, DDL/DML, the six queries with expected output, and the MongoDB edition in Appendix C.
+
+**Oracle console features (8 views):** Overview (KPIs + charts), Branches (drill-down), Accounts (detail dialog), Transactions, Customers, Loans, **Database explorer** (every table/view with columns, PK markers and paginated rows) and **SQL Playground** (guarded SELECT / WITH / CREATE VIEW / DROP VIEW execution with 37 sample queries across 8 categories). The UI uses Tailwind + shadcn-style components, Inter/Manrope variable fonts, entrance animations, a light/dark theme and a responsive sidebar.
 
 ---
 

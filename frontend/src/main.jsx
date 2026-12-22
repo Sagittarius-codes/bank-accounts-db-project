@@ -1,6 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/manrope';
 import App from './App';
 import { MongoApp } from './mongo/MongoApp';
 import './index.css';

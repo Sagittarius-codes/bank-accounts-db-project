@@ -31,7 +31,7 @@ def build_cover(doc):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(18)
-    r = p.add_run("CSC-3xx  \u2022  Database Systems Lab")
+    r = p.add_run("")
     r.font.size = Pt(11)
     r.font.color.rgb = MUTED
 
@@ -45,16 +45,8 @@ def build_cover(doc):
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_after = Pt(6)
-    r = p.add_run("DATABASE SYSTEMS LAB")
-    r.bold = True
-    r.font.size = Pt(15)
-    r.font.color.rgb = TEAL
-
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(26)
-    r = p.add_run("MID TERM PROJECT REPORT")
+    r = p.add_run("PROJECT REPORT")
     r.bold = True
     r.font.size = Pt(20)
     r.font.color.rgb = NAVY
@@ -79,64 +71,17 @@ def build_cover(doc):
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(26)
     r = p.add_run(
-        "A BCNF-normalised Oracle database hosted on Oracle FreeSQL, exposed through a\n"
-        "Node.js / Express REST API and visualised in a React dashboard \u2014 with a MongoDB edition\n"
-        "and role-based banking views in the same UI"
+        "A BCNF-normalised Oracle database (Oracle FreeSQL or a local Oracle Database 23ai Free\n"
+        "installation), exposed through a Node.js / Express REST API and visualised in a React\n"
+        "dashboard \u2014 with a MongoDB edition and role-based banking views in the same UI"
     )
     r.italic = True
     r.font.size = Pt(10.5)
     r.font.color.rgb = MUTED
 
-    # Course / submission table
-    t = doc.add_table(rows=4, cols=2)
-    t.alignment = 1
-    from rpt_helpers import set_table_borders, set_cell_margins, cell_text
-    set_table_borders(t, color="D6DEE8", size=4)
-    set_cell_margins(t, top=70, bottom=70, left=110, right=110)
-    rows = [
-        ("Course Title", "Database Systems Lab"),
-        ("Project Title", "Bank Accounts and Transactions Management System"),
-        ("Section", "BCS-3B"),
-        ("Submitted To", "Dr. Rubina Adnan"),
-    ]
-    for i, (k, v) in enumerate(rows):
-        c0, c1 = t.rows[i].cells
-        c0.width = Inches(1.75)
-        c1.width = Inches(4.45)
-        cell_text(c0, k, bold=True, size=10, color=NAVY)
-        cell_text(c1, v, size=10)
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(10)
-
-    p = doc.add_paragraph()
-    p.paragraph_format.space_after = Pt(6)
-    r = p.add_run("Submitted By")
-    r.bold = True
-    r.font.size = Pt(11)
-    r.font.color.rgb = NAVY
-
-    mt = doc.add_table(rows=1, cols=3)
-    from rpt_helpers import set_table_borders as stb, set_cell_margins as scm, cell_text as ct, shade_cell
-    stb(mt, color="D6DEE8", size=4)
-    scm(mt, top=70, bottom=70, left=110, right=110)
-    heads = ["#", "Name", "Registration Number"]
-    for i, h in enumerate(heads):
-        shade_cell(mt.rows[0].cells[i], "0F2744")
-        ct(mt.rows[0].cells[i], h, bold=True, size=9.5, color=RGBColor(0xFF, 0xFF, 0xFF))
-    for n in range(1, 5):
-        cells = mt.add_row().cells
-        ct(cells[0], str(n), size=9.5)
-        ct(cells[1], "", size=9.5)
-        ct(cells[2], "", size=9.5)
-    for row in mt.rows:
-        row.cells[0].width = Inches(0.45)
-        row.cells[1].width = Inches(2.85)
-        row.cells[2].width = Inches(2.9)
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(8)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run("Semester Project  \u2022  Fall 2026")
+    r = p.add_run("December 2026")
     r.font.size = Pt(9.5)
     r.font.color.rgb = MUTED
 
@@ -258,7 +203,12 @@ def build_section_1(doc):
 
 
 def build_section_2(doc):
-    doc.add_heading("2. Oracle FreeSQL Setup (Beginner Walkthrough)", level=1)
+    doc.add_heading("2. Oracle Database Setup (Beginner Walkthrough)", level=1)
+    para(doc,
+         "The project supports two Oracle environments: the **Oracle FreeSQL** cloud worksheet described "
+         "in this section, and a **local Oracle Database 23ai Free** installation managed with SQL "
+         "Developer. The scripts are identical; the results shown in this report were executed on the "
+         "local installation (see Appendix B.1.1), because FreeSQL access was not available.")
     para(doc,
          "FreeSQL provides a shared Oracle Database instance and gives each learner **their own schema** "
          "inside it. Everything in this project is created inside that schema, so the entire setup is "

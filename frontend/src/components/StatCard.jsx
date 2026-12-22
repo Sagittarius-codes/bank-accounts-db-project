@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 export function StatCard({ title, value, hint, icon: Icon, tone = 'default', prefix }) {
   return (
-    <Card className="overflow-hidden">
+    <Card className="card-lift overflow-hidden">
       <CardContent className="flex items-start justify-between gap-4 p-5">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
