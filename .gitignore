@@ -6,3 +6,5 @@ report/_preview/
 report/Project_Report_preview.pdf
 report/_ui_preview/
 report/Project_Report.pdf
+__pycache__/
+*.pyc
