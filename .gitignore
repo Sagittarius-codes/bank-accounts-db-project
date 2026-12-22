@@ -4,3 +4,4 @@ dist/
 *.log
 report/_preview/
 report/Project_Report_preview.pdf
+report/_ui_preview/

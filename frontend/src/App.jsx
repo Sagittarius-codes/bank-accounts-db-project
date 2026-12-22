@@ -1,31 +1,110 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  fetchAccounts,
-  fetchBranchAccounts,
-  fetchBranches,
-  fetchCustomers,
-  fetchLoans,
-  fetchTransactions,
-} from './api';
+  ArrowLeftRight,
+  Building2,
+  CreditCard,
+  Database,
+  Landmark,
+  LayoutDashboard,
+  RefreshCw,
+  Users,
+} from 'lucide-react';
+import { fetchAccounts, fetchBranches, fetchCustomers, fetchLoans, fetchTransactions } from './api';
+import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { AccountDialog } from '@/components/AccountDialog';
+import { OverviewView } from '@/views/OverviewView';
+import { BranchesView } from '@/views/BranchesView';
+import { AccountsView } from '@/views/AccountsView';
+import { TransactionsView } from '@/views/TransactionsView';
+import { CustomersView } from '@/views/CustomersView';
+import { LoansView } from '@/views/LoansView';
+import { cn } from '@/lib/utils';
 
-const fmtPKR = (value) =>
-  `PKR ${Number(value || 0).toLocaleString('en-PK', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'branches', label: 'Branches' },
-  { id: 'accounts', label: 'Accounts' },
-  { id: 'transactions', label: 'Transactions' },
-  { id: 'customers', label: 'Customers' },
-  { id: 'loans', label: 'Loans' },
+const NAV = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    icon: LayoutDashboard,
+    title: 'Dashboard overview',
+    subtitle: 'Balances, accounts and recent activity across the bank.',
+  },
+  {
+    id: 'branches',
+    label: 'Branches',
+    icon: Building2,
+    title: 'Branches',
+    subtitle: 'Branch network, managers and per-branch account drill-down.',
+  },
+  {
+    id: 'accounts',
+    label: 'Accounts',
+    icon: CreditCard,
+    title: 'Accounts',
+    subtitle: 'Savings and checking accounts with owners and subtype details.',
+  },
+  {
+    id: 'transactions',
+    label: 'Transactions',
+    icon: ArrowLeftRight,
+    title: 'Transactions',
+    subtitle: 'Deposit, withdrawal and transfer activity with initiators.',
+  },
+  {
+    id: 'customers',
+    label: 'Customers',
+    icon: Users,
+    title: 'Customers',
+    subtitle: 'Customer profiles, contact details and account ownership.',
+  },
+  {
+    id: 'loans',
+    label: 'Loans',
+    icon: Landmark,
+    title: 'Loans',
+    subtitle: 'Loan portfolio by branch, borrower and interest rate.',
+  },
 ];
 
+function formatApiError(err) {
+  const data = err?.response?.data;
+  if (data && (data.oraCode || data.message)) {
+    return {
+      title: data.oraCode ? `Database error (${data.oraCode})` : data.error || 'API error',
+      detail: data.message,
+    };
+  }
+  return {
+    title: 'Connection error',
+    detail:
+      err?.message ||
+      'Unable to reach the backend API. Make sure the Express server is running on port 5000.',
+  };
+}
+
+function PageSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-28" />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Skeleton className="h-72 lg:col-span-2" />
+        <Skeleton className="h-72" />
+      </div>
+      <Skeleton className="h-64" />
+    </div>
+  );
+}
+
 export default function App() {
+  const [activeView, setActiveView] = useState('overview');
   const [city, setCity] = useState('All');
-  const [activeTab, setActiveTab] = useState('overview');
 
   const [branches, setBranches] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -33,43 +112,28 @@ export default function App() {
   const [customers, setCustomers] = useState([]);
   const [loans, setLoans] = useState([]);
 
-  const [selectedBranch, setSelectedBranch] = useState(null);
-  const [branchAccounts, setBranchAccounts] = useState([]);
-  const [branchLoading, setBranchLoading] = useState(false);
-
+  const [selectedAccount, setSelectedAccount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  const formatApiError = (err) => {
-    const data = err?.response?.data;
-    if (data && (data.oraCode || data.message)) {
-      return {
-        title: data.oraCode ? `Database Error (${data.oraCode})` : data.error || 'API Error',
-        detail: data.message,
-      };
-    }
-    return {
-      title: 'Connection Error',
-      detail: err?.message || 'Unable to reach the backend API. Ensure the server is running on port 5000.',
-    };
-  };
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   const loadData = useCallback(async (selectedCity) => {
     setLoading(true);
     setError(null);
     try {
-      const [br, ac, tx, cu, ln] = await Promise.all([
+      const [branchRows, accountRows, transactionRows, customerRows, loanRows] = await Promise.all([
         fetchBranches(),
         fetchAccounts(selectedCity),
         fetchTransactions(selectedCity),
         fetchCustomers(),
         fetchLoans(),
       ]);
-      setBranches(br);
-      setAccounts(ac);
-      setTransactions(tx);
-      setCustomers(cu);
-      setLoans(ln);
+      setBranches(branchRows);
+      setAccounts(accountRows);
+      setTransactions(transactionRows);
+      setCustomers(customerRows);
+      setLoans(loanRows);
+      setLastUpdated(new Date());
     } catch (err) {
       setError(formatApiError(err));
     } finally {
@@ -86,404 +150,148 @@ export default function App() {
     return ['All', ...Array.from(set).sort()];
   }, [branches]);
 
-  const filteredBranches = useMemo(() => {
-    if (city === 'All') return branches;
-    return branches.filter((b) => b.city === city);
-  }, [branches, city]);
-
-  const totalBalance = useMemo(
-    () => accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0),
-    [accounts]
+  const filteredBranches = useMemo(
+    () => (city === 'All' ? branches : branches.filter((b) => b.city === city)),
+    [branches, city]
   );
 
-  const totalLoans = useMemo(
-    () => loans.reduce((sum, l) => sum + Number(l.amount || 0), 0),
-    [loans]
-  );
-
-  const handleInspectBranch = async (branch) => {
-    setSelectedBranch(branch);
-    setBranchLoading(true);
-    setError(null);
-    try {
-      const data = await fetchBranchAccounts(branch.branchid);
-      setBranchAccounts(data.accounts || []);
-    } catch (err) {
-      setError(formatApiError(err));
-      setBranchAccounts([]);
-    } finally {
-      setBranchLoading(false);
-    }
-  };
-
-  const renderBranchesSection = () => (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>Branches {city !== 'All' ? `— ${city}` : ''}</h2>
-        <span className="panel-meta">{filteredBranches.length} branch(es)</span>
-      </div>
-      {filteredBranches.length === 0 ? (
-        <div className="empty">No branches found.</div>
-      ) : (
-        <div className="branch-grid">
-          {filteredBranches.map((b) => {
-            const isSelected = selectedBranch?.branchid === b.branchid;
-            return (
-              <div className={`branch-card ${isSelected ? 'selected' : ''}`} key={b.branchid}>
-                <div className="branch-title">{b.branchname}</div>
-                <div className="branch-sub">
-                  {b.street}, {b.city}
-                </div>
-                <div className="branch-sub">Manager: {b.managername || 'Unassigned'}</div>
-                <div className="branch-stats">
-                  <span>{b.accountcount} account(s)</span>
-                  <strong>{fmtPKR(b.totalbalance)}</strong>
-                </div>
-                <button className="btn btn-outline" onClick={() => handleInspectBranch(b)}>
-                  {isSelected ? 'Viewing Branch Accounts' : 'Inspect Branch Accounts'}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {selectedBranch && (
-        <div style={{ borderTop: '1px solid var(--border)' }}>
-          <div className="panel-header">
-            <h2>Accounts at {selectedBranch.branchname}</h2>
-            <button className="btn btn-outline" onClick={() => setSelectedBranch(null)}>
-              Close
-            </button>
-          </div>
-          {branchLoading ? (
-            <div className="loading">Loading branch accounts…</div>
-          ) : branchAccounts.length === 0 ? (
-            <div className="empty">No accounts assigned to this branch.</div>
-          ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Account No</th>
-                    <th>Type</th>
-                    <th className="num">Rate / Overdraft</th>
-                    <th className="num">Balance</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {branchAccounts.map((a) => (
-                    <tr key={a.accountno}>
-                      <td>#{a.accountno}</td>
-                      <td>
-                        <span
-                          className={`badge ${
-                            a.accounttype === 'Savings' ? 'badge-savings' : 'badge-checking'
-                          }`}
-                        >
-                          {a.accounttype}
-                        </span>
-                      </td>
-                      <td className="num">
-                        {a.accounttype === 'Savings'
-                          ? `${Number(a.interestrate || 0).toFixed(2)}% APR`
-                          : fmtPKR(a.overdraftlimit)}
-                      </td>
-                      <td className="num">{fmtPKR(a.balance)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  );
-
-  const renderAccountsSection = () => (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>Accounts {city !== 'All' ? `— ${city}` : ''}</h2>
-        <span className="panel-meta">{accounts.length} account(s)</span>
-      </div>
-      {accounts.length === 0 ? (
-        <div className="empty">No accounts match the selected city filter.</div>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Account No</th>
-                <th>Branch</th>
-                <th>City</th>
-                <th>Type</th>
-                <th>Owners</th>
-                <th className="num">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((a) => (
-                <tr key={a.accountno}>
-                  <td><strong>#{a.accountno}</strong></td>
-                  <td>{a.branchname}</td>
-                  <td>{a.city}</td>
-                  <td>
-                    <span
-                      className={`badge ${
-                        a.accounttype === 'Savings' ? 'badge-savings' : 'badge-checking'
-                      }`}
-                    >
-                      {a.accounttype}
-                    </span>
-                  </td>
-                  <td className="wrap-cell">{a.owners || '—'}</td>
-                  <td className="num"><strong>{fmtPKR(a.balance)}</strong></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-
-  const renderTransactionsSection = () => (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>Transactions {city !== 'All' ? `— ${city}` : ''}</h2>
-        <span className="panel-meta">{transactions.length} transaction(s)</span>
-      </div>
-      {transactions.length === 0 ? (
-        <div className="empty">No transactions match the selected city filter.</div>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Trans ID</th>
-                <th>Account</th>
-                <th>City</th>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Initiator</th>
-                <th className="num">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transactions.map((t) => (
-                <tr key={t.transid}>
-                  <td>#{t.transid}</td>
-                  <td>#{t.accountno}</td>
-                  <td>{t.city}</td>
-                  <td>{t.transdate}</td>
-                  <td>
-                    <span className={`badge badge-${String(t.transtype).toLowerCase()}`}>
-                      {t.transtype}
-                    </span>
-                  </td>
-                  <td>
-                    {t.initiatorname} <span className="panel-meta">({t.initiatorrole})</span>
-                  </td>
-                  <td className="num"><strong>{fmtPKR(t.amount)}</strong></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-
-  const renderCustomersSection = () => (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>Customers</h2>
-        <span className="panel-meta">{customers.length} customer(s)</span>
-      </div>
-      {customers.length === 0 ? (
-        <div className="empty">No customers found.</div>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Customer ID</th>
-                <th>Full Name</th>
-                <th>Email</th>
-                <th>Phones</th>
-                <th className="num">Accounts</th>
-              </tr>
-            </thead>
-            <tbody>
-              {customers.map((c) => (
-                <tr key={c.customerid}>
-                  <td>#{c.customerid}</td>
-                  <td>
-                    <strong>{c.fullname}</strong>{' '}
-                    {Number(c.isemployee) === 1 && (
-                      <span className="badge badge-dual">Also Employee</span>
-                    )}
-                  </td>
-                  <td>{c.email || '—'}</td>
-                  <td className="wrap-cell">{c.phones || '—'}</td>
-                  <td className="num">{c.accountcount}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-
-  const renderLoansSection = () => (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>Loans</h2>
-        <span className="panel-meta">
-          {loans.length} loan(s) • Total {fmtPKR(totalLoans)}
-        </span>
-      </div>
-      {loans.length === 0 ? (
-        <div className="empty">No loans found.</div>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Loan No</th>
-                <th>Borrower</th>
-                <th>Branch</th>
-                <th>City</th>
-                <th className="num">Interest Rate</th>
-                <th className="num">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loans.map((l) => (
-                <tr key={l.loanno}>
-                  <td><strong>#{l.loanno}</strong></td>
-                  <td>{l.borrowername}</td>
-                  <td>{l.branchname}</td>
-                  <td>{l.city}</td>
-                  <td className="num">{Number(l.interestrate).toFixed(2)}%</td>
-                  <td className="num"><strong>{fmtPKR(l.amount)}</strong></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
+  const meta = NAV.find((n) => n.id === activeView) || NAV[0];
+  const hasData = accounts.length > 0 || branches.length > 0;
 
   return (
-    <div>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <h1>Bank Accounts &amp; Transactions Dashboard</h1>
-            <p>Oracle FreeSQL &bull; Node.js Thin Mode API &bull; React + Axios</p>
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-3 px-4 py-3 md:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+              <Landmark className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold leading-tight tracking-tight">PakBank</h1>
+              <p className="text-[11px] text-muted-foreground">Banking Operations Console</p>
+            </div>
           </div>
-          <div className="controls">
-            <label className="control-group" htmlFor="city-filter">
-              <span>City:</span>
-              <select
+
+          <div className="ml-auto flex items-center gap-2">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground" htmlFor="city-filter">
+              <span className="hidden sm:inline">City</span>
+              <Select
                 id="city-filter"
                 value={city}
-                onChange={(e) => {
-                  setCity(e.target.value);
-                  setSelectedBranch(null);
-                }}
+                onChange={(e) => setCity(e.target.value)}
+                className="w-[140px]"
+                aria-label="Filter by city"
               >
                 {cities.map((c) => (
                   <option key={c} value={c}>
-                    {c === 'All' ? 'All Cities' : c}
+                    {c === 'All' ? 'All cities' : c}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
-            <button className="btn" onClick={() => loadData(city)} disabled={loading}>
-              {loading ? 'Refreshing…' : 'Refresh'}
-            </button>
+            <Button variant="outline" size="sm" onClick={() => loadData(city)} disabled={loading}>
+              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+              <span className="hidden sm:inline">Refresh</span>
+            </Button>
+            <ThemeToggle />
           </div>
         </div>
-      </header>
 
-      <main className="container">
-        {error && (
-          <div className="error-banner" role="alert">
-            <strong>{error.title}</strong>
-            <span>{error.detail}</span>
-          </div>
-        )}
-
-        <section className="kpi-grid">
-          <div className="kpi-card">
-            <div className="kpi-label">Total Balance {city !== 'All' ? `(${city})` : ''}</div>
-            <div className="kpi-value">{fmtPKR(totalBalance)}</div>
-            <div className="kpi-sub">Active deposit holdings</div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-label">Total Accounts</div>
-            <div className="kpi-value">{accounts.length}</div>
-            <div className="kpi-sub">
-              {accounts.filter((a) => a.accounttype === 'Savings').length} Savings &bull;{' '}
-              {accounts.filter((a) => a.accounttype === 'Checking').length} Checking
-            </div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-label">Branches</div>
-            <div className="kpi-value">{filteredBranches.length}</div>
-            <div className="kpi-sub">
-              {city === 'All' ? 'Across Islamabad, Lahore, Karachi' : `Filtered to ${city}`}
-            </div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-label">Transactions</div>
-            <div className="kpi-value">{transactions.length}</div>
-            <div className="kpi-sub">Logged deposits, withdrawals, transfers</div>
-          </div>
-        </section>
-
-        <nav className="tabs" aria-label="Dashboard sections">
-          {TABS.map((t) => (
+        <nav className="scrollbar-thin flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+          {NAV.map((item) => (
             <button
-              key={t.id}
-              className={`tab ${activeTab === t.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(t.id)}
+              key={item.id}
+              onClick={() => setActiveView(item.id)}
+              className={cn('nav-item w-auto shrink-0 whitespace-nowrap px-3 py-1.5', activeView === item.id && 'nav-item-active')}
             >
-              {t.label}
+              <item.icon className="h-4 w-4" />
+              {item.label}
             </button>
           ))}
         </nav>
+      </header>
 
-        {loading && accounts.length === 0 ? (
-          <div className="panel">
-            <div className="loading">Loading data from Oracle FreeSQL API…</div>
+      <div className="mx-auto flex max-w-[1500px]">
+        <aside className="sticky top-[65px] hidden h-[calc(100vh-65px)] w-60 shrink-0 flex-col border-r p-4 md:flex">
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Workspace
+          </p>
+          <nav className="space-y-1">
+            {NAV.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveView(item.id)}
+                className={cn('nav-item', activeView === item.id && 'nav-item-active')}
+              >
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="mt-auto space-y-3">
+            <div className="rounded-lg border bg-card p-3">
+              <p className="flex items-center gap-2 text-xs font-semibold">
+                <Database className="h-3.5 w-3.5 text-teal-600" />
+                Data source
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                Oracle FreeSQL via the Express API. A MongoDB source switch is added in the next phase.
+              </p>
+            </div>
+            <p className="px-1 text-[10px] leading-relaxed text-muted-foreground">
+              COMSATS University Islamabad · Database Systems Lab · BCS-3B
+            </p>
           </div>
-        ) : (
-          <>
-            {activeTab === 'overview' && (
-              <>
-                {renderBranchesSection()}
-                {renderAccountsSection()}
-                {renderTransactionsSection()}
-              </>
-            )}
-            {activeTab === 'branches' && renderBranchesSection()}
-            {activeTab === 'accounts' && renderAccountsSection()}
-            {activeTab === 'transactions' && renderTransactionsSection()}
-            {activeTab === 'customers' && renderCustomersSection()}
-            {activeTab === 'loans' && renderLoansSection()}
-          </>
-        )}
-      </main>
+        </aside>
 
-      <footer className="footer">
-        COMSATS University Islamabad &bull; Database Systems Lab Mid Term Project &bull; Section BCS-3B
-      </footer>
+        <main className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="page-title">{meta.title}</h2>
+              <p className="page-subtitle">
+                {meta.subtitle}
+                {city !== 'All' ? ` Filtered to ${city}.` : ''}
+              </p>
+            </div>
+            <p className="num text-xs text-muted-foreground">
+              {lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : 'Not loaded yet'}
+            </p>
+          </div>
+
+          <ErrorBanner error={error} onRetry={() => loadData(city)} />
+
+          {loading && !hasData ? (
+            <PageSkeleton />
+          ) : (
+            <>
+              {activeView === 'overview' && (
+                <OverviewView
+                  branches={filteredBranches}
+                  accounts={accounts}
+                  transactions={transactions}
+                  loans={loans}
+                  city={city}
+                  onOpenAccount={setSelectedAccount}
+                />
+              )}
+              {activeView === 'branches' && <BranchesView branches={filteredBranches} />}
+              {activeView === 'accounts' && (
+                <AccountsView accounts={accounts} onOpenAccount={setSelectedAccount} />
+              )}
+              {activeView === 'transactions' && <TransactionsView transactions={transactions} />}
+              {activeView === 'customers' && <CustomersView customers={customers} />}
+              {activeView === 'loans' && <LoansView loans={loans} />}
+            </>
+          )}
+        </main>
+      </div>
+
+      <AccountDialog
+        account={selectedAccount}
+        transactions={transactions}
+        onClose={() => setSelectedAccount(null)}
+      />
     </div>
   );
 }
