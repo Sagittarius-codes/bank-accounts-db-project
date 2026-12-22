@@ -1,0 +1,19 @@
+{
+  "name": "bank-accounts-backend",
+  "version": "1.0.0",
+  "description": "Express + node-oracledb (Thin mode) API for Bank Accounts and Transactions Management System hosted on Oracle FreeSQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "oracledb": "^6.7.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 215 35% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 35% 15%;
+    --primary: 213 64% 16%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 30% 94%;
+    --secondary-foreground: 213 50% 20%;
+    --muted: 210 25% 94%;
+    --muted-foreground: 215 15% 42%;
+    --accent: 174 60% 94%;
+    --accent-foreground: 175 77% 22%;
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 213 25% 88%;
+    --input: 213 25% 88%;
+    --ring: 175 70% 30%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 217 33% 9%;
+    --foreground: 210 30% 94%;
+    --card: 217 30% 12%;
+    --card-foreground: 210 30% 94%;
+    --primary: 174 62% 40%;
+    --primary-foreground: 217 33% 9%;
+    --secondary: 217 24% 18%;
+    --secondary-foreground: 210 30% 92%;
+    --muted: 217 24% 17%;
+    --muted-foreground: 215 30% 52%;
+    --accent: 175 40% 20%;
+    --accent-foreground: 174 70% 80%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 217 24% 20%;
+    --input: 217 24% 22%;
+    --ring: 174 62% 45%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    @apply bg-teal-200 text-teal-950;
+  }
+}
+
+@layer components {
+  .kpi-icon {
+    @apply flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-accent-foreground;
+  }
+
+  .nav-item {
+    @apply flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground;
+  }
+
+  .nav-item-active {
+    @apply bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground shadow-sm;
+  }
+
+  .table-link {
+    @apply font-medium text-foreground underline-offset-4 hover:underline;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground md:text-3xl;
+  }
+
+  .page-subtitle {
+    @apply mt-1 text-sm text-muted-foreground;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+
+  .bg-grid {
+    background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}

@@ -1,0 +1,58 @@
+%% EER Diagram 1: Person, Branch, Employee, Customer, Phones, Union Initiator & Loan
+erDiagram
+    PERSON {
+        NUMBER PersonID PK
+        VARCHAR2 FirstName "NOT NULL"
+        VARCHAR2 LastName "NOT NULL"
+        DATE DOB
+    }
+    CUSTOMER {
+        NUMBER CustomerID PK
+        NUMBER PersonID FK, UK "NOT NULL"
+        VARCHAR2 Email UK
+    }
+    CUSTOMER_PHONE {
+        NUMBER CustomerID PK, FK "ON DELETE CASCADE"
+        VARCHAR2 PhoneNumber PK
+        VARCHAR2 PhoneType "CHECK Mobile/Home/Work"
+    }
+    EMPLOYEE {
+        NUMBER EmployeeID PK
+        NUMBER PersonID FK, UK "NOT NULL"
+        DATE HireDate "NOT NULL"
+        NUMBER Salary "CHECK > 0"
+        NUMBER BranchID FK "ALTER TABLE"
+    }
+    BRANCH {
+        NUMBER BranchID PK
+        VARCHAR2 BranchName "NOT NULL"
+        VARCHAR2 Street "Composite addr"
+        VARCHAR2 City "Composite addr"
+        NUMBER ManagerID FK, UK "ON DELETE SET NULL"
+    }
+    TRANSACTION_INITIATOR {
+        NUMBER InitiatorID PK
+        NUMBER CustomerID FK, UK "XOR CHECK"
+        NUMBER EmployeeID FK, UK "XOR CHECK"
+    }
+    LOAN {
+        NUMBER LoanNo PK
+        NUMBER BranchID FK "NOT NULL"
+        NUMBER PersonID FK "NOT NULL"
+        NUMBER Amount "CHECK > 0"
+        NUMBER InterestRate "CHECK >= 0"
+    }
+    OVERLAP_NODE["(o) Overlapping\nSpecialization"]
+    UNION_NODE["(U) Union Type /\nCategory (XOR)"]
+
+    PERSON ||--o| OVERLAP_NODE : "supertype"
+    OVERLAP_NODE ||--o| CUSTOMER : "is-a (0..1)"
+    OVERLAP_NODE ||--o| EMPLOYEE : "is-a (0..1)"
+    CUSTOMER ||--o{ CUSTOMER_PHONE : "has multivalued (1:M)"
+    BRANCH ||--o{ EMPLOYEE : "employs (1:M)"
+    EMPLOYEE |o--o| BRANCH : "manages (1:1)"
+    CUSTOMER ||--o| UNION_NODE : "may be"
+    EMPLOYEE ||--o| UNION_NODE : "may be"
+    UNION_NODE ||--|| TRANSACTION_INITIATOR : "exactly one"
+    BRANCH ||--o{ LOAN : "issues (1:M)"
+    PERSON ||--o{ LOAN : "borrows (1:M)"
