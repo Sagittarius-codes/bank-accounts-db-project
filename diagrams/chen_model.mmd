@@ -1,0 +1,136 @@
+%% Chen-notation EER diagram (Mermaid approximation).
+%% Mermaid has no native Chen diagram type, so entities are rectangles,
+%% attributes are stadiums, relationships are diamonds and specializations
+%% are circles. The authoritative rendering is diagrams/chen_model.png
+%% (produced by scripts/generate_chen.py), which also shows underlined keys,
+%% double ellipses for multivalued attributes, double lines for total
+%% participation and 1/M/N cardinalities on every edge.
+flowchart TB
+
+  %% ---------------------------- entities ----------------------------
+  PERSON[PERSON]
+  CUSTOMER[CUSTOMER]
+  EMPLOYEE[EMPLOYEE]
+  BRANCH[BRANCH]
+  ACCOUNT[ACCOUNT]
+  SAVINGS[SAVINGS_ACCOUNT]
+  CHECKING[CHECKING_ACCOUNT]
+  INITIATOR[TRANSACTION_INITIATOR]
+  TXN[TRANSACTION_LOG]
+  LOAN[LOAN]
+
+  %% --------------------------- attributes --------------------------
+  PID([PersonID])
+  FNAME([FirstName])
+  LNAME([LastName])
+  DOB([DOB])
+  PERSON --- PID
+  PERSON --- FNAME
+  PERSON --- LNAME
+  PERSON --- DOB
+
+  CID([CustomerID])
+  EMAIL([Email])
+  PHONE((("PHONE {Number, Type}")))
+  CUSTOMER --- CID
+  CUSTOMER --- EMAIL
+  CUSTOMER --- PHONE
+
+  EID([EmployeeID])
+  HIRED([HireDate])
+  SAL([Salary])
+  EMPLOYEE --- EID
+  EMPLOYEE --- HIRED
+  EMPLOYEE --- SAL
+
+  BID([BranchID])
+  BNAME([BranchName])
+  ADDR([ADDRESS])
+  STREET([Street])
+  BCITY([City])
+  BRANCH --- BID
+  BRANCH --- BNAME
+  BRANCH --- ADDR
+  ADDR --- STREET
+  ADDR --- BCITY
+
+  ANO([AccountNo])
+  BAL([Balance])
+  ACCOUNT --- ANO
+  ACCOUNT --- BAL
+
+  RATE([InterestRate])
+  OD([OverdraftLimit])
+  SAVINGS --- RATE
+  CHECKING --- OD
+
+  IID([InitiatorID])
+  INITIATOR --- IID
+
+  TID([TransID])
+  TDATE([TransDate])
+  AMT([Amount])
+  TTYPE([TransType])
+  TXN --- TID
+  TXN --- TDATE
+  TXN --- AMT
+  TXN --- TTYPE
+
+  LNO([LoanNo])
+  LAMT([Amount])
+  LRATE([InterestRate])
+  LOAN --- LNO
+  LOAN --- LAMT
+  LOAN --- LRATE
+
+  %% ------------------------- specializations -----------------------
+  SPEC1((o))
+  PERSON --- SPEC1
+  SPEC1 --- CUSTOMER
+  SPEC1 --- EMPLOYEE
+
+  SPEC2((d))
+  ACCOUNT --- SPEC2
+  SPEC2 --- SAVINGS
+  SPEC2 --- CHECKING
+
+  %% ----------------------------- union ------------------------------
+  UNION(((U)))
+  CUSTOMER --- UNION
+  EMPLOYEE --- UNION
+  UNION --- INITIATOR
+
+  %% ------------------------- relationships -------------------------
+  MANAGES{MANAGES}
+  EMPLOYEE ---|1| MANAGES
+  MANAGES ---|1| BRANCH
+
+  WORKS{WORKS_AT}
+  EMPLOYEE ---|M| WORKS
+  WORKS ---|1| BRANCH
+
+  HOLDS{HOLDS}
+  BRANCH ---|1| HOLDS
+  HOLDS ---|M| ACCOUNT
+
+  OWNS{OWNS}
+  PERSON ---|M| OWNS
+  OWNS ---|N| ACCOUNT
+  OWNERSHIP([OwnershipType])
+  OWNS --- OWNERSHIP
+
+  RECORDS{RECORDS}
+  ACCOUNT ---|1| RECORDS
+  RECORDS ---|M| TXN
+
+  INITIATES{INITIATES}
+  INITIATOR ---|1| INITIATES
+  INITIATES ---|M| TXN
+
+  BORROWS{BORROWS}
+  PERSON ---|1| BORROWS
+  BORROWS ---|M| LOAN
+
+  ISSUES{ISSUES}
+  BRANCH ---|1| ISSUES
+  ISSUES ---|M| LOAN

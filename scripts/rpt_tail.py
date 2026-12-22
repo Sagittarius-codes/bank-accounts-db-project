@@ -205,7 +205,7 @@ def build_section_9(doc):
 
 
 def build_appendix_a(doc):
-    """Landscape section holding the two EER diagrams at full width."""
+    """Landscape section holding the Chen-notation EER diagram at full width."""
     sec = doc.add_section(WD_SECTION.NEW_PAGE)
     sec.orientation = WD_ORIENT.LANDSCAPE
     new_w, new_h = sec.page_height, sec.page_width
@@ -213,28 +213,22 @@ def build_appendix_a(doc):
     sec.left_margin = sec.right_margin = Inches(0.55)
     sec.top_margin = sec.bottom_margin = Inches(0.5)
 
-    doc.add_heading("Appendix A \u2014 EER Diagrams", level=1)
+    doc.add_heading("Appendix A \u2014 EER Diagram (Chen Notation)", level=1)
     para(doc,
-         "Both diagrams are also stored as Mermaid source (`diagrams/eer_person_side.mmd` and "
-         "`diagrams/eer_account_side.mmd`) so they can be re-rendered or pasted into any Mermaid-aware "
-         "editor. Notation: PK = primary key, FK = foreign key, UK = unique key, (o) overlapping, "
-         "(d) disjoint, (U) union type; crow\u2019s-foot style cardinalities are written next to each line.",
+         "Chen notation: rectangles are entities, ellipses are attributes (underlined = key, double = "
+         "multivalued), diamonds are relationships, and (o)/(d)/(U) mark overlapping or disjoint "
+         "specialization or a union type. Cardinalities 1/M/N sit beside each edge; double lines mark "
+         "total participation. Full resolution: `diagrams/chen_model.png` (Mermaid approximation: "
+         "`diagrams/chen_model.mmd`).",
          size=9.5)
-    img1 = ROOT / "diagrams" / "eer_person_side.png"
+    img = ROOT / "diagrams" / "chen_model.png"
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.add_run().add_picture(str(img1), width=Inches(9.7))
-    cap(doc, "Figure A.1 \u2014 Person side: overlapping specialisation, union type, 1:1 manages, 1:M employs, "
-             "multivalued attribute, composite address and loans.")
-
-    # Second diagram on its own landscape page
-    img2 = ROOT / "diagrams" / "eer_account_side.png"
-    p = doc.add_paragraph()
-    p.paragraph_format.page_break_before = True
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.add_run().add_picture(str(img2), width=Inches(9.7))
-    cap(doc, "Figure A.2 \u2014 Account side: disjoint specialisation enforced by triggers, M:N ownership "
-             "through ACCOUNT_OWNER, branch\u2013account and account\u2013transaction 1:M relationships.")
+    p.add_run().add_picture(str(img), width=Inches(8.4))
+    cap(doc, "Figure A.1 \u2014 Chen-notation EER diagram of the complete bank model: PERSON with overlapping "
+             "CUSTOMER/EMPLOYEE subtypes, the TRANSACTION_INITIATOR union type, BRANCH with a composite address, "
+             "ACCOUNT with disjoint SAVINGS/CHECKING subtypes, M:N ownership with its OwnershipType attribute, "
+             "and the loan and transaction relationships.")
 
     # Back to portrait for the remaining appendices
     sec2 = doc.add_section(WD_SECTION.NEW_PAGE)
@@ -333,10 +327,10 @@ npm run build        # production bundle in frontend/dist""")
             ["frontend/src/App.jsx", "Dashboard component (KPIs, tabs, city filter, branch inspector)"],
             ["frontend/src/api.js", "Axios instance and the endpoint wrappers"],
             ["frontend/src/index.css", "Responsive styling"],
-            ["diagrams/eer_person_side.mmd, .png", "Person-side EER diagram (Mermaid source and rendered image)"],
-            ["diagrams/eer_account_side.mmd, .png", "Account-side EER diagram (Mermaid source and rendered image)"],
+            ["diagrams/chen_model.png", "Chen-notation EER diagram of the complete bank model (full resolution)"],
+            ["diagrams/chen_model.mmd", "Mermaid approximation of the Chen diagram (Mermaid has no native Chen type)"],
             ["scripts/validate_sqlite.py", "Local logic verification of keys, cascades, queries and constraint failures"],
-            ["scripts/generate_diagrams.py, build_report.py", "Generators for the diagrams and for this report"],
+            ["scripts/generate_chen.py, build_report.py", "Generators for the Chen diagram and for this report"],
             ["report/Project_Report.docx", "This document"],
             ["README.md", "Quick-start guide and project overview"],
         ],

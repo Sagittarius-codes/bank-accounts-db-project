@@ -44,7 +44,7 @@ bank-accounts-db-project/
 │       ├── oracle/sampleQueries.js  37 SQL samples used by the playground
 │       ├── mongo/               MongoDB banking app (login + role workspaces)
 │       └── components/ui/       shadcn-style primitives (Tailwind)
-├── diagrams/                    Two EER diagrams (Mermaid source + PNG)
+├── diagrams/                    Chen-notation EER diagram (Mermaid approximation + PNG)
 ├── report/Project_Report.docx   50-page report (Oracle design + MongoDB appendix)
 ├── CREDENTIALS.md               All MongoDB demo logins, passwords, roles and account types
 ├── README.md
