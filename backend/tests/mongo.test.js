@@ -150,7 +150,7 @@ test('manager can approve a loan only in their branch and then disburse it', asy
   assert.equal(disbursed.body.status, 'active');
 });
 
-test('admin can approve and disburse a loan', async () => {
+test('admin can approve, disburse and reverse a loan disbursement', async () => {
   const pending = await getDb().collection('loans').findOne({ status: 'pending' });
   assert.ok(pending, 'seed should contain a pending loan');
 
@@ -163,6 +163,20 @@ test('admin can approve and disburse a loan', async () => {
   const disbursed = await adminAgent.post(`/api/mongo/admin/loans/${pending.loanNo}/disburse`);
   assert.equal(disbursed.status, 200, disbursed.text);
   assert.equal(disbursed.body.status, 'active');
+
+  const accountNo = disbursed.body.disbursedTo;
+  assert.ok(accountNo, 'disbursement should record the credited account');
+  const afterDisburse = await getDb().collection('accounts').findOne({ accountNo });
+
+  const reversed = await adminAgent.post(`/api/mongo/admin/loans/${pending.loanNo}/reverse-disbursement`);
+  assert.equal(reversed.status, 200, reversed.text);
+  assert.equal(reversed.body.status, 'approved');
+
+  const afterReverse = await getDb().collection('accounts').findOne({ accountNo });
+  assert.equal(afterReverse.balance, afterDisburse.balance - pending.principal);
+
+  const again = await adminAgent.post(`/api/mongo/admin/loans/${pending.loanNo}/reverse-disbursement`);
+  assert.equal(again.status, 409);
 });
 
 test('admin can list users and change a role, but not demote themselves', async () => {

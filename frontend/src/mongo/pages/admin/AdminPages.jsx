@@ -387,20 +387,49 @@ export function AdminAccounts() {
 export function AdminLoans() {
   const [status, setStatus] = useState('All');
   const [message, setMessage] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [confirm, setConfirm] = useState(null);
   const { data, loading, error, run } = useApi(
     () => mongoApi.get('/admin/loans', { params: { status } }).then((r) => r.data),
     [status]
   );
 
   const decide = async (loan, decision) => {
-    await mongoApi.post(`/admin/loans/${loan.loanNo}/decision`, { decision, remarks: 'Administrator decision' });
-    setMessage(`Loan ${loan.loanNo} ${decision}.`);
-    await run();
+    setActionError(null);
+    try {
+      await mongoApi.post(`/admin/loans/${loan.loanNo}/decision`, { decision, remarks: 'Administrator decision' });
+      setMessage(`Loan ${loan.loanNo} ${decision}.`);
+      await run();
+    } catch (err) {
+      setActionError(err?.response?.data?.message || err.message);
+    }
   };
   const disburse = async (loan) => {
-    await mongoApi.post(`/admin/loans/${loan.loanNo}/disburse`);
-    setMessage(`Loan ${loan.loanNo} disbursed.`);
-    await run();
+    setActionError(null);
+    try {
+      await mongoApi.post(`/admin/loans/${loan.loanNo}/disburse`);
+      setMessage(`Loan ${loan.loanNo} disbursed.`);
+      await run();
+    } catch (err) {
+      setActionError(err?.response?.data?.message || err.message);
+    }
+  };
+  const reverse = async (loan) => {
+    setActionError(null);
+    try {
+      await mongoApi.post(`/admin/loans/${loan.loanNo}/reverse-disbursement`);
+      setMessage(`Loan ${loan.loanNo} disbursement reversed.`);
+      await run();
+    } catch (err) {
+      setActionError(err?.response?.data?.message || err.message);
+    }
+  };
+  const confirmAction = async () => {
+    const pending = confirm;
+    setConfirm(null);
+    if (!pending) return;
+    if (pending.type === 'disburse') await disburse(pending.loan);
+    else await reverse(pending.loan);
   };
 
   return (
@@ -416,6 +445,7 @@ export function AdminLoans() {
         }
       />
       {message ? <p className="mb-3 text-sm text-emerald-600">{message}</p> : null}
+      <ErrorNote error={actionError} />
       <Card>
         <CardContent className="p-0">
           {loading && !data ? <Loading /> : error ? <div className="p-4"><ErrorNote error={error} /></div> : (
@@ -440,7 +470,10 @@ export function AdminLoans() {
                             <Button size="sm" variant="outline" onClick={() => decide(l, 'rejected')}>Reject</Button>
                           </>
                         ) : null}
-                        {l.status === 'approved' ? <Button size="sm" variant="outline" onClick={() => disburse(l)}>Disburse</Button> : null}
+                        {l.status === 'approved' ? <Button size="sm" variant="outline" onClick={() => setConfirm({ type: 'disburse', loan: l })}>Disburse</Button> : null}
+                        {l.status === 'active' && (l.payments || []).length === 0 && l.outstanding === l.principal ? (
+                          <Button size="sm" variant="destructive" onClick={() => setConfirm({ type: 'reverse', loan: l })}>Reverse</Button>
+                        ) : null}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -451,6 +484,30 @@ export function AdminLoans() {
           )}
         </CardContent>
       </Card>
+
+      {confirm ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-xl border bg-background p-5 shadow-xl">
+            <h3 className="font-semibold">
+              {confirm.type === 'disburse' ? 'Disburse' : 'Reverse disbursement of'} loan #{confirm.loan.loanNo}
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Borrower {confirm.loan.borrowerName} · {fmtPKR(confirm.loan.principal)}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {confirm.type === 'disburse'
+                ? 'The principal will be credited to the borrower’s active account.'
+                : 'The principal will be debited from the borrower’s account and the loan will return to approved. The reversal is recorded in the ledger and audit log.'}
+            </p>
+            <div className="mt-3 flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setConfirm(null)}>Cancel</Button>
+              <Button size="sm" variant={confirm.type === 'reverse' ? 'destructive' : 'default'} onClick={confirmAction}>
+                Confirm
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

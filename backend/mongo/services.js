@@ -15,6 +15,13 @@ const ACCOUNT_TYPE_LABELS = { savings: 'Savings', checking: 'Checking' };
 
 const unwrap = (res) => (res && res.value !== undefined ? res.value : res);
 
+function employeeInitiator(req) {
+  if (!req.user?.employeeNo) {
+    throw new HttpError(400, 'This action requires a login linked to an employee record.');
+  }
+  return { kind: 'employee', id: req.user.employeeNo, name: req.user.name };
+}
+
 async function nextCounter(name) {
   const db = getDb();
   const res = await db.collection('counters').findOneAndUpdate(
@@ -372,17 +379,100 @@ async function disburseLoan({ loanNo, req }) {
   });
   if (!account) throw new HttpError(400, 'The borrower has no active account.');
 
+  const initiator = employeeInitiator(req);
   await deposit({
     accountNo: account.accountNo,
     amount: loan.principal,
-    initiator: { kind: 'employee', id: req.user.employeeNo, name: req.user.name },
+    initiator,
     channel: 'System',
     note: `Disbursement of loan ${loan.loanNo}`,
   });
-  await db.collection('loans').updateOne({ loanNo: loan.loanNo }, { $set: { status: 'active' } });
+  await db.collection('loans').updateOne(
+    { loanNo: loan.loanNo },
+    { $set: { status: 'active', disbursedAt: new Date(), disbursedTo: account.accountNo } }
+  );
   await audit(req, 'loan_disbursed', `Loan ${loanNo} disbursed to ${account.accountNo}`, 'loan', loanNo);
   await notifyCustomer(loan.personId, 'Loan disbursed', `Loan ${loanNo} was credited to account ${account.accountNo}.`);
   return { ...loan, status: 'active', disbursedTo: account.accountNo };
+}
+
+async function reverseLoanDisbursement({ loanNo, req }) {
+  const db = getDb();
+  const initiator = employeeInitiator(req);
+  const loan = await db.collection('loans').findOne({ loanNo: Number(loanNo) });
+  if (!loan) throw new HttpError(404, 'Loan not found.');
+  if (loan.status !== 'active') throw new HttpError(409, 'Only disbursed (active) loans can be reversed.');
+  if ((loan.payments || []).length > 0 || loan.outstanding !== loan.principal) {
+    throw new HttpError(409, 'This loan already has repayments and cannot be reversed.');
+  }
+
+  const account = await db.collection('accounts').findOne(
+    loan.disbursedTo
+      ? { accountNo: loan.disbursedTo }
+      : { 'owners.personId': loan.personId, status: 'active' }
+  );
+  if (!account) throw new HttpError(400, 'The account that received the disbursement could not be found.');
+  if (account.status !== 'active') throw new HttpError(409, 'The borrower account is not active.');
+
+  const debited = unwrap(
+    await db.collection('accounts').findOneAndUpdate(
+      { accountNo: account.accountNo, status: 'active', balance: { $gte: loan.principal } },
+      { $inc: { balance: -loan.principal } },
+      { returnDocument: 'after' }
+    )
+  );
+  if (!debited) {
+    throw new HttpError(400, 'The borrower account does not have enough balance to reverse this disbursement.');
+  }
+
+  let loanReverted = false;
+  let revertedLoan = null;
+  try {
+    revertedLoan = unwrap(
+      await db.collection('loans').findOneAndUpdate(
+        { loanNo: loan.loanNo, status: 'active' },
+        { $set: { status: 'approved' }, $unset: { disbursedAt: '', disbursedTo: '' } },
+        { returnDocument: 'after' }
+      )
+    );
+    if (!revertedLoan) throw new HttpError(409, 'The loan status changed and could not be reversed.');
+    loanReverted = true;
+
+    await recordTransaction(db, {
+      accountNo: account.accountNo,
+      branchId: account.branchId,
+      amount: loan.principal,
+      type: 'Withdrawal',
+      initiator,
+      channel: 'System',
+      note: `Reversal of loan ${loan.loanNo} disbursement`,
+      balanceAfter: debited.balance,
+      transferGroupId: null,
+    });
+  } catch (err) {
+    if (loanReverted) {
+      await db.collection('loans').updateOne(
+        { loanNo: loan.loanNo, status: 'approved' },
+        { $set: { status: 'active', disbursedTo: account.accountNo } }
+      );
+    }
+    await db.collection('accounts').updateOne({ accountNo: account.accountNo }, { $inc: { balance: loan.principal } });
+    throw err;
+  }
+
+  await audit(
+    req,
+    'loan_disbursement_reversed',
+    `Loan ${loanNo} disbursement reversed from ${account.accountNo}`,
+    'loan',
+    loanNo
+  );
+  await notifyCustomer(
+    loan.personId,
+    'Loan disbursement reversed',
+    `Loan ${loanNo} disbursement was reversed. PKR ${Number(loan.principal).toLocaleString('en-PK')} was debited from account ${account.accountNo}.`
+  );
+  return { ...revertedLoan, disbursedTo: account.accountNo };
 }
 
 async function payLoan({ loanNo, amount, req }) {
@@ -454,6 +544,7 @@ module.exports = {
   applyLoan,
   decideLoan,
   disburseLoan,
+  reverseLoanDisbursement,
   payLoan,
   ACCOUNT_TYPE_LABELS,
 };

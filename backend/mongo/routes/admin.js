@@ -11,7 +11,7 @@ const {
   customerViews,
   transactionViews,
 } = require('../views');
-const { decideLoan, disburseLoan, setAccountStatus, openAccount, audit } = require('../services');
+const { decideLoan, disburseLoan, reverseLoanDisbursement, setAccountStatus, openAccount, audit } = require('../services');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('admin'));
@@ -275,6 +275,15 @@ router.post(
   '/loans/:loanNo/disburse',
   asyncHandler(async (req, res) => {
     const loan = await disburseLoan({ loanNo: Number(req.params.loanNo), req });
+    res.json((await loanViews([loan]))[0]);
+  })
+);
+
+// POST /admin/loans/:loanNo/reverse-disbursement
+router.post(
+  '/loans/:loanNo/reverse-disbursement',
+  asyncHandler(async (req, res) => {
+    const loan = await reverseLoanDisbursement({ loanNo: Number(req.params.loanNo), req });
     res.json((await loanViews([loan]))[0]);
   })
 );
