@@ -172,7 +172,7 @@ server (not just hidden in the UI), and an audit log for sensitive actions.
 
 | Symptom | Fix |
 |---|---|
-| `Oracle source unavailable` in API logs | Expected without FreeSQL credentials; the MongoDB edition still runs. Add `DB_*` to `backend/.env`. |
+| `Oracle source unavailable` in API logs | Expected without FreeSQL credentials. The MongoDB edition still runs. Add `DB_*` to `backend/.env`. |
 | `MongoDB source unavailable` | Start the MongoDB service (`Get-Service MongoDB`) or fix `MONGODB_URI`. |
 | `ORA-01017` | Regenerate the schema password in FreeSQL and update `.env`. |
 | `ORA-12170` / `ORA-12541` | Re-paste the connect string with the `tcps://` prefix. |
