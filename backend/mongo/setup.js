@@ -76,7 +76,7 @@ const VALIDATORS = {
         personId: { bsonType: 'int', minimum: 1 },
         branchId: { bsonType: 'int', minimum: 1 },
         jobTitle: { bsonType: 'string' },
-        role: { enum: ['manager', 'teller', 'loan_officer'] },
+        role: { enum: ['manager', 'teller', 'loan_officer', 'admin'] },
         salary: { bsonType: ['int', 'double'], minimum: 1 },
       },
     },

@@ -150,6 +150,21 @@ test('manager can approve a loan only in their branch and then disburse it', asy
   assert.equal(disbursed.body.status, 'active');
 });
 
+test('admin can approve and disburse a loan', async () => {
+  const pending = await getDb().collection('loans').findOne({ status: 'pending' });
+  assert.ok(pending, 'seed should contain a pending loan');
+
+  const approved = await adminAgent
+    .post(`/api/mongo/admin/loans/${pending.loanNo}/decision`)
+    .send({ decision: 'approved', remarks: 'admin integration test' });
+  assert.equal(approved.status, 200);
+  assert.equal(approved.body.status, 'approved');
+
+  const disbursed = await adminAgent.post(`/api/mongo/admin/loans/${pending.loanNo}/disburse`);
+  assert.equal(disbursed.status, 200, disbursed.text);
+  assert.equal(disbursed.body.status, 'active');
+});
+
 test('admin can list users and change a role, but not demote themselves', async () => {
   const users = await adminAgent.get('/api/mongo/admin/users?limit=5');
   assert.equal(users.status, 200);

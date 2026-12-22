@@ -134,7 +134,7 @@ The 50-page report covers UNF → 1NF → 2NF → 3NF → BCNF, all FDs and cand
 **Collections:** `people`, `branches`, `employees`, `customers`, `accounts`, `transactions`,
 `loans`, `users`, `beneficiaries`, `notifications`, `auditLogs` (+ `counters` for business keys).
 
-**Seeded volume:** 36 people · 6 branches · 12 employees · 20 customers · 48 accounts ·
+**Seeded volume:** 36 people · 6 branches · 13 employees · 20 customers · 48 accounts ·
 566 transactions · 16 loans · 23 users · 20 beneficiaries · 23 notifications · 30 audit logs.
 
 **Roles and views (26 views total):**

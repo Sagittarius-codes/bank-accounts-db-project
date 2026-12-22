@@ -136,6 +136,7 @@ function buildSeed() {
     [26, 1, 'Senior Teller', 'teller'], [28, 2, 'Teller', 'teller'],
     [31, 3, 'Teller', 'teller'], [33, 4, 'Teller', 'teller'],
     [34, 5, 'Loan Officer', 'loan_officer'], [35, 6, 'Loan Officer', 'loan_officer'],
+    [36, 1, 'System Administrator', 'admin'],
   ];
   const employees = employeeSpecs.map(([personId, branchId, jobTitle, role], i) => {
     const p = personById.get(personId);
@@ -321,7 +322,9 @@ function buildSeed() {
     });
   };
 
-  makeUser('admin@pakbank.local', 'admin', 36);
+  makeUser('admin@pakbank.local', 'admin', 36, {
+    employeeNo: employees.find((e) => e.personId === 36).employeeNo,
+  });
   employees
     .filter((e) => e.role === 'manager')
     .forEach((e) => {
