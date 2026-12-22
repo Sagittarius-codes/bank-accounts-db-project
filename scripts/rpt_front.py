@@ -333,8 +333,8 @@ def build_section_2(doc):
              "Drops this project\u2019s objects, then creates 3 sequences, 12 tables, all constraints, the ALTER TABLE steps and 2 triggers.",
              "\u201cTable created\u201d / \u201cSequence created\u201d / \u201cTrigger created\u201d for each object, and the verification queries at the end list 12 tables, 3 sequences and 2 triggers."],
             ["2", "sql/data.sql",
-             "Inserts 13 persons, 7 customers, 9 phones, 3 employees, 3 branches, 6 accounts and their subtypes, 8 ownership rows, 3 initiators, 10 transactions and 3 loans; then runs the UPDATEs, the two DELETEs and COMMIT.",
-             "\u201c13 rows inserted\u201d style messages, then the row-count query returns the final counts in Table 6.2."],
+             "Inserts 30 persons, 16 customers, 18 phones, 8 employees, 3 branches, 14 accounts and their subtypes, 19 ownership rows, 5 initiators, 35 transactions and 8 loans; then runs the UPDATEs, the two DELETEs and COMMIT.",
+             "\u201c30 rows inserted\u201d style messages, then the row-count query returns the final counts in Table 6.4."],
             ["3", "sql/queries.sql",
              "Runs Queries A\u2013F one after another.",
              "Six result grids; each has at least one row."],
@@ -378,7 +378,7 @@ FROM   BRANCH b JOIN EMPLOYEE e ON e.EmployeeID = b.ManagerID;""")
 
     doc.add_heading("2.7 Staying inside the free quota", level=2)
     para(doc,
-         "The data set is intentionally small: 13 persons, 5 surviving accounts and 8 transactions occupy "
+         "The data set is intentionally small: 30 persons, 13 surviving accounts and 33 transactions occupy "
          "a few kilobytes, far below any free storage limit. Two habits keep it that way: the seed script "
          "is idempotent only after a schema re-run (so do not loop it), and `schema.sql` uses "
          "`DROP TABLE ... PURGE` so re-running the project does not leave recycle-bin copies behind.")
@@ -485,9 +485,10 @@ BEGIN
 END;
 /""")
     para(doc,
-         "**Example from the data:** accounts 1000, 1002 and 1004 exist only in `SAVINGS_ACCOUNT` "
-         "(interest rates 8.50, 9.00 and 7.75); accounts 1001, 1003 and 1005 exist only in "
-         "`CHECKING_ACCOUNT` (overdraft limits 50,000, 30,000 and 25,000). Bonus Test 5 in Section 6.3 "
+         "**Example from the data:** accounts 1000, 1002, 1004, 1006, 1008, 1010 and 1012 exist only in "
+         "`SAVINGS_ACCOUNT` (interest rates 8.50, 9.00, 7.75, 8.25, 9.25, 7.50 and 8.75); accounts 1001, "
+         "1003, 1005, 1007, 1009, 1011 and 1013 exist only in `CHECKING_ACCOUNT` (overdraft limits 50,000, "
+         "30,000, 25,000, 20,000, 60,000, 35,000 and 15,000). Bonus Test 5 in Section 6.3 "
          "tries to insert account 1001 into `SAVINGS_ACCOUNT` and is rejected by the trigger, which is the "
          "only place where a plain foreign key would have allowed the mistake.")
 
@@ -567,8 +568,9 @@ CONSTRAINT fk_branch_manager FOREIGN KEY (ManagerID)
          "Every account is opened at exactly one branch, and a branch holds many accounts. Unlike the "
          "employee relationship this one is **mandatory on the many side**, so `ACCOUNT.BranchID` is "
          "`NOT NULL` and there is no `SET NULL` action \u2014 deleting a branch that still holds accounts is "
-         "refused, which protects the ledger. **Example:** accounts 1000 and 1001 belong to branch 1, "
-         "1002 and 1003 to branch 2, and 1004 and 1005 to branch 3 (1005 is deleted later by design).")
+         "refused, which protects the ledger. **Example:** branch 1 holds accounts 1000, 1001, 1006, "
+         "1007 and 1012; branch 2 holds 1002, 1003, 1008, 1009 and 1013; branch 3 holds 1004, 1010 and "
+         "1011 after 1005 is deleted by design.")
 
     doc.add_heading("3.7 Many-to-many: ACCOUNT \u2194 PERSON through ACCOUNT_OWNER", level=2)
     para(doc,
@@ -599,9 +601,9 @@ CONSTRAINT fk_branch_manager FOREIGN KEY (ManagerID)
          "number may legitimately appear for two different customers (for example a shared office line), "
          "which is why the key is the pair rather than the number alone.")
     para(doc,
-         "**Example from the data:** nine numbers are inserted; customer 102 has a mobile and a work "
+         "**Example from the data:** eighteen numbers are inserted; customer 102 has a mobile and a work "
          "landline, and the landline `051-2278899` is removed by the simple `DELETE` demonstration, "
-         "leaving **eight** rows. Customer 101 keeps `+92-300-5112233` (Mobile) and `051-2824411` (Work).")
+         "leaving **seventeen** rows. Customer 101 keeps `+92-300-5112233` (Mobile) and `051-2824411` (Work).")
 
     doc.add_heading("3.9 Composite attribute: BRANCH.ADDRESS", level=2)
     para(doc,
@@ -624,7 +626,7 @@ CONSTRAINT fk_branch_manager FOREIGN KEY (ManagerID)
             ["BRANCH holds ACCOUNT", "1:M", "ACCOUNT.BranchID NOT NULL", "branch 3 \u2192 1004"],
             ["PERSON owns ACCOUNT", "M:N", "ACCOUNT_OWNER (composite PK)", "1000 \u2194 persons 1, 5"],
             ["CUSTOMER has PHONE", "1:M", "CUSTOMER_PHONE (multivalued)", "102 \u2192 1 number left"],
-            ["INITIATOR signs TRANSACTION", "1:M", "TRANSACTION_LOG.InitiatorID (ALTER TABLE)", "302 \u2192 5 rows"],
+            ["INITIATOR signs TRANSACTION", "1:M", "TRANSACTION_LOG.InitiatorID (ALTER TABLE)", "302 \u2192 9 rows"],
             ["BRANCH issues LOAN", "1:M", "LOAN.BranchID NOT NULL", "branch 1 \u2192 loan 7001"],
             ["PERSON borrows LOAN", "1:M", "LOAN.PersonID NOT NULL", "person 11 \u2192 loan 7003"],
         ],
@@ -685,9 +687,9 @@ def build_section_4(doc):
         doc,
         ["Sequence", "Start", "Increment", "Used by", "Values issued in data.sql"],
         [
-            ["SEQ_PERSON", "1", "1", "PERSON.PersonID", "1 \u2013 13"],
-            ["SEQ_ACCOUNT", "1000", "1", "ACCOUNT.AccountNo", "1000 \u2013 1005"],
-            ["SEQ_TRANS", "5000", "1", "TRANSACTION_LOG.TransID", "5000 \u2013 5009"],
+            ["SEQ_PERSON", "1", "1", "PERSON.PersonID", "1 \u2013 30"],
+            ["SEQ_ACCOUNT", "1000", "1", "ACCOUNT.AccountNo", "1000 \u2013 1013"],
+            ["SEQ_TRANS", "5000", "1", "TRANSACTION_LOG.TransID", "5000 \u2013 5034"],
         ],
         widths=[1.35, 0.7, 0.85, 1.85, 1.75],
         size=8.4,

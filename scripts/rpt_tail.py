@@ -168,7 +168,7 @@ def build_section_9(doc):
          "cannot exist on their own (subtype rows, ownership rows, transactions of a closed account), "
          "`SET NULL` preserves entities that outlive the relationship (a branch without a manager), and "
          "restrict protects the ledger from losing a branch that still holds accounts. Deleting account "
-         "1005 exercises the first group and leaves 13 persons, 5 accounts and 8 transactions \u2014 the state "
+         "1005 exercises the first group and leaves 30 persons, 13 accounts and 33 transactions \u2014 the state "
          "every query in Section 7 runs against.")
     para(doc,
          "The main lessons from the implementation were practical. Circular foreign keys between `BRANCH` "
@@ -234,7 +234,7 @@ def build_appendix_b(doc):
         "Sign in at **freesql.com** and open **SQL Worksheet** on your own schema connection.",
         "Open **Connect to the Database**, click **Generate Password** and copy the password; copy the **TCPS connect string** as well.",
         "In the worksheet, open `sql/schema.sql`, press **Run Script**, and wait for the verification queries at the end to list 12 tables, 3 sequences and 2 triggers.",
-        "Open `sql/data.sql`, press **Run Script**, and confirm the row-count result matches Table 6.4 (PERSON 13, ACCOUNT 5, TRANSACTION_LOG 8, and so on).",
+        "Open `sql/data.sql`, press **Run Script**, and confirm the row-count result matches Table 6.4 (PERSON 30, ACCOUNT 13, TRANSACTION_LOG 33, and so on).",
         "Open `sql/queries.sql`, press **Run Script**, and check that six result grids appear, none of them empty.",
         "Open `sql/constraint_tests.sql` and run each statement individually with **Run Statement**; four ORA-02290 errors are the expected outcome.",
     ], 1):

@@ -71,9 +71,9 @@ disjoint specialisation with triggers (ACCOUNT → SAVINGS / CHECKING), union ty
 ACCOUNT_OWNER), multivalued attribute (CUSTOMER_PHONE), composite attribute
 (Branch address = Street + City).
 
-**After all deletes:** PERSON 13, CUSTOMER 7, CUSTOMER_PHONE 8, EMPLOYEE 3, BRANCH 3,
-ACCOUNT 5, SAVINGS_ACCOUNT 3, CHECKING_ACCOUNT 2, ACCOUNT_OWNER 6,
-TRANSACTION_INITIATOR 3, TRANSACTION_LOG 8, LOAN 3.
+**After all deletes:** PERSON 30, CUSTOMER 16, CUSTOMER_PHONE 17, EMPLOYEE 8, BRANCH 3,
+ACCOUNT 13, SAVINGS_ACCOUNT 7, CHECKING_ACCOUNT 6, ACCOUNT_OWNER 17,
+TRANSACTION_INITIATOR 5, TRANSACTION_LOG 33, LOAN 8.
 
 ---
 
@@ -202,7 +202,7 @@ Fill in the four member names and registration numbers on the cover before submi
 | Item | Status |
 |---|---|
 | `sql/*.sql` on a live Oracle FreeSQL schema | **Not executed here** — no FreeSQL credentials in the build environment. Scripts were written and reviewed for Oracle syntax. |
-| Key order, cascade result, row counts, Queries A–F, constraint failures | **Verified locally** with an equivalent SQLite replay (`scripts/validate_sqlite.py`): all row counts matched, all 6 queries returned rows (3, 3, 3, 2, 1, 10), all 4 constraint tests + the disjointness trigger were rejected. This validates logic, **not** Oracle execution. |
+| Key order, cascade result, row counts, Queries A–F, constraint failures | **Verified locally** with an equivalent SQLite replay (`scripts/validate_sqlite.py`): it parses and replays the real `data.sql`, `queries.sql` and `constraint_tests.sql`. All row counts matched, all 6 queries returned rows (6, 3, 7, 3, 3, 24), all 4 constraint tests were rejected. This validates logic, **not** Oracle execution. |
 | Backend | `npm install` ✔ (oracledb 6.10.0, Thin mode confirmed) · `node --check` ✔ · not started against a live FreeSQL schema. |
 | Frontend | `npm install` ✔ · `npm run build` ✔ (Vite production build succeeded). |
 | Report & diagrams | Generated programmatically; report rendered to PDF for layout checks. |

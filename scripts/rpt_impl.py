@@ -102,21 +102,21 @@ ALTER TABLE TRANSACTION_LOG
         doc,
         ["Operation", "Rows", "Detail"],
         [
-            ["INSERT PERSON", "13", "7 Pakistani and 6 international names; `SEQ_PERSON` issues 1\u201313"],
-            ["INSERT CUSTOMER", "7", "Customers 101\u2013107 linked to persons 1\u20137"],
-            ["INSERT CUSTOMER_PHONE", "9", "Mobiles, home and work numbers; one per type mix"],
-            ["INSERT EMPLOYEE", "3", "Employees 201\u2013203; `BranchID` left NULL for the bootstrap"],
+            ["INSERT PERSON", "30", "Pakistani and international names; `SEQ_PERSON` issues 1\u201330"],
+            ["INSERT CUSTOMER", "16", "Customers 101\u2013116 linked to persons 1\u20137, 14\u201318, 21\u201323 and 25"],
+            ["INSERT CUSTOMER_PHONE", "18", "Mobiles, home and work numbers; one is deleted below"],
+            ["INSERT EMPLOYEE", "8", "Employees 201\u2013208; `BranchID` left NULL for the bootstrap"],
             ["INSERT BRANCH", "3", "Islamabad, Lahore, Karachi; `ManagerID` left NULL"],
-            ["INSERT ACCOUNT", "6", "`SEQ_ACCOUNT` issues 1000\u20131005"],
-            ["INSERT SAVINGS_ACCOUNT", "3", "1000, 1002, 1004 with rates 8.50 / 9.00 / 7.75"],
-            ["INSERT CHECKING_ACCOUNT", "3", "1001, 1003, 1005 with limits 50,000 / 30,000 / 25,000"],
-            ["INSERT ACCOUNT_OWNER", "8", "1000 and 1005 have two owners each (`Primary` + `Joint`)"],
-            ["INSERT TRANSACTION_INITIATOR", "3", "Two customers and one employee (mixed union)"],
-            ["INSERT TRANSACTION_LOG", "10", "`SEQ_TRANS` issues 5000\u20135009; initiator linked afterwards"],
-            ["INSERT LOAN", "3", "One loan per branch"],
+            ["INSERT ACCOUNT", "14", "`SEQ_ACCOUNT` issues 1000\u20131013"],
+            ["INSERT SAVINGS_ACCOUNT", "7", "1000, 1002, 1004, 1006, 1008, 1010, 1012"],
+            ["INSERT CHECKING_ACCOUNT", "7", "1001, 1003, 1005, 1007, 1009, 1011, 1013"],
+            ["INSERT ACCOUNT_OWNER", "19", "Five accounts have two owners each (`Primary` + `Joint`)"],
+            ["INSERT TRANSACTION_INITIATOR", "5", "Four customers and two employees in total (mixed union)"],
+            ["INSERT TRANSACTION_LOG", "35", "`SEQ_TRANS` issues 5000\u20135034; initiators linked afterwards"],
+            ["INSERT LOAN", "8", "Spread across all three branches"],
             ["UPDATE BRANCH (managers)", "3", "`SET ManagerID` for branches 1, 2, 3"],
-            ["UPDATE EMPLOYEE (branches)", "3", "`SET BranchID` for employees 201, 202, 203"],
-            ["UPDATE TRANSACTION_LOG (initiators)", "10", "Three statements: 3 rows \u2192 301, 5 rows \u2192 302, 2 rows \u2192 303"],
+            ["UPDATE EMPLOYEE (branches)", "8", "`SET BranchID` for employees 201\u2013208"],
+            ["UPDATE TRANSACTION_LOG (initiators)", "35", "Five statements: 4 \u2192 301, 9 \u2192 302, 4 \u2192 303, 7 \u2192 304, 11 \u2192 305"],
             ["DELETE (simple)", "1", "Removes the obsolete landline `051-2278899` of customer 102"],
             ["DELETE (cascade demo)", "1 + 5", "Deleting account 1005 cascades to 1 checking row, 2 owners and 2 transactions"],
             ["COMMIT", "\u2014", "Makes the final state permanent"],
@@ -138,7 +138,7 @@ ALTER TABLE TRANSACTION_LOG
             ["CHECKING_ACCOUNT", "ON DELETE CASCADE", "1 (account 1005, limit 25,000)", "\u2014"],
             ["ACCOUNT_OWNER", "ON DELETE CASCADE", "2 (person 7 Primary, person 10 Joint)", "Persons 7 and 10 still exist"],
             ["TRANSACTION_LOG", "ON DELETE CASCADE", "2 (TransID 5008, 5009)", "\u2014"],
-            ["PERSON", "no action", "0", "All 13 persons remain"],
+            ["PERSON", "no action", "0", "All 30 persons remain"],
             ["BRANCH", "no action", "0", "All 3 branches remain"],
         ],
         widths=[1.45, 1.55, 2.15, 1.35],
@@ -150,18 +150,18 @@ ALTER TABLE TRANSACTION_LOG
         doc,
         ["Table", "Rows", "Table", "Rows"],
         [
-            ["PERSON", "13", "SAVINGS_ACCOUNT", "3"],
-            ["CUSTOMER", "7", "CHECKING_ACCOUNT", "2"],
-            ["CUSTOMER_PHONE", "8", "ACCOUNT_OWNER", "6"],
-            ["EMPLOYEE", "3", "TRANSACTION_INITIATOR", "3"],
-            ["BRANCH", "3", "TRANSACTION_LOG", "8"],
-            ["ACCOUNT", "5", "LOAN", "3"],
+            ["PERSON", "30", "SAVINGS_ACCOUNT", "7"],
+            ["CUSTOMER", "16", "CHECKING_ACCOUNT", "6"],
+            ["CUSTOMER_PHONE", "17", "ACCOUNT_OWNER", "17"],
+            ["EMPLOYEE", "8", "TRANSACTION_INITIATOR", "5"],
+            ["BRANCH", "3", "TRANSACTION_LOG", "33"],
+            ["ACCOUNT", "13", "LOAN", "8"],
         ],
         widths=[1.9, 0.8, 2.4, 0.8],
         size=8.4,
         caption="Table 6.4 \u2014 Final row counts after all deletes and COMMIT.",
     )
-    para(doc, "Note the asymmetry that makes the demonstration instructive: **13 persons but only 5 accounts**. "
+    para(doc, "Note the asymmetry that makes the demonstration instructive: **30 persons but only 13 accounts**. "
               "Persons 7 and 10 lost their account but not their identity, which is exactly the behaviour "
               "`ACCOUNT_OWNER`\u2019s `ON DELETE CASCADE` is supposed to produce.")
 
@@ -225,10 +225,13 @@ ORDER BY a.AccountNo, ao.OwnershipType DESC, p.PersonID;""")
             ["Islamabad Blue Area Branch", "Islamabad", "1000", "250,000.00", "1", "Ahmed Khan", "Primary"],
             ["Islamabad Blue Area Branch", "Islamabad", "1000", "250,000.00", "5", "Omar Farooq", "Joint"],
             ["Islamabad Blue Area Branch", "Islamabad", "1001", "180,000.00", "1", "Ahmed Khan", "Primary"],
+            ["Islamabad Blue Area Branch", "Islamabad", "1006", "320,000.00", "14", "Sana Iqbal", "Primary"],
+            ["Islamabad Blue Area Branch", "Islamabad", "1007", "75,000.00", "15", "Usman Sheikh", "Primary"],
+            ["Islamabad Blue Area Branch", "Islamabad", "1012", "130,000.00", "22", "Imran Shah", "Primary"],
         ],
         widths=[1.12, 0.62, 0.78, 0.75, 0.6, 1.0, 1.05],
         size=7.6,
-        caption="Table 7.1 \u2014 Query A output (3 rows).",
+        caption="Table 7.1 \u2014 Query A output (6 rows).",
     )
     para(doc, "The join walks branch \u2192 account \u2192 ownership \u2192 person, so it reports one row per "
               "*ownership*, which is why account 1000 appears twice: once for its primary owner and once for "
@@ -247,16 +250,17 @@ ORDER BY TotalBalance DESC;""")
     data_table(
         doc,
         ["City", "AccountCount", "TotalBalance"],
-        [["Islamabad", "2", "430,000.00"],
-         ["Lahore", "2", "155,000.00"],
-         ["Karachi", "1", "40,000.00"]],
+        [["Islamabad", "5", "955,000.00"],
+         ["Lahore", "5", "590,000.00"],
+         ["Karachi", "3", "180,000.00"]],
         widths=[2.2, 1.6, 1.9],
         size=8.4,
         caption="Table 7.2 \u2014 Query B output (3 rows).",
     )
-    para(doc, "Islamabad totals 430,000 because it holds accounts 1000 (250,000) and 1001 (180,000). "
-              "Karachi shows a single account worth 40,000 \u2014 account 1005 (120,000) was removed by the "
-              "cascade demonstration, so this query is also a visible confirmation that the delete worked.")
+    para(doc, "Islamabad totals 955,000 across its five accounts; Lahore holds another five accounts worth "
+              "590,000. Karachi shows only three accounts worth 180,000 \u2014 account 1005 (120,000) was "
+              "removed by the cascade demonstration, so this query is also a visible confirmation that the "
+              "delete worked.")
 
     # ---------------- Query C ----------------
     doc.add_heading("7.3 Query C \u2014 Owners above the average balance (subquery)", level=2)
@@ -274,17 +278,22 @@ ORDER BY a.Balance DESC, a.AccountNo, p.PersonID;""")
         doc,
         ["PersonID", "OwnerName", "AccountNo", "Balance", "AvgBalance"],
         [
-            ["1", "Ahmed Khan", "1000", "250,000.00", "125,000.00"],
-            ["5", "Omar Farooq", "1000", "250,000.00", "125,000.00"],
-            ["1", "Ahmed Khan", "1001", "180,000.00", "125,000.00"],
+            ["14", "Sana Iqbal", "1006", "320,000.00", "132,692.31"],
+            ["1", "Ahmed Khan", "1000", "250,000.00", "132,692.31"],
+            ["5", "Omar Farooq", "1000", "250,000.00", "132,692.31"],
+            ["17", "Arjun Mehta", "1009", "220,000.00", "132,692.31"],
+            ["1", "Ahmed Khan", "1001", "180,000.00", "132,692.31"],
+            ["16", "Maria Santos", "1008", "150,000.00", "132,692.31"],
+            ["27", "Emma Brown", "1008", "150,000.00", "132,692.31"],
         ],
         widths=[1.0, 1.9, 1.1, 1.3, 1.2],
         size=8.4,
-        caption="Table 7.3 \u2014 Query C output (3 rows).",
+        caption="Table 7.3 \u2014 Query C output (7 rows).",
     )
-    para(doc, "The five surviving accounts hold 250,000 + 180,000 + 95,000 + 60,000 + 40,000 = 625,000, so "
-              "the average is 125,000. Only the two Islamabad accounts clear that bar. The scalar subquery "
-              "is evaluated once and reused, so the `AvgBalance` column repeats it for transparency.")
+    para(doc, "The thirteen surviving accounts hold 1,725,000 in total, so the average is 132,692.31. Seven "
+              "ownership rows clear that bar, led by account 1006 (320,000). Because the average is computed "
+              "after the deletes, it reflects the current state of the bank, not the original seed. The scalar "
+              "subquery is evaluated once and reused, so the `AvgBalance` column repeats it for transparency.")
 
     # ---------------- Query D ----------------
     doc.add_heading("7.4 Query D \u2014 Owners of both savings and checking accounts (INTERSECT)", level=2)
@@ -303,15 +312,16 @@ ORDER BY 1;""")
     data_table(
         doc,
         ["PersonID", "OwnerName"],
-        [["1", "Ahmed Khan"], ["3", "Bilal Siddiqui"]],
+        [["1", "Ahmed Khan"], ["3", "Bilal Siddiqui"], ["14", "Sana Iqbal"]],
         widths=[1.6, 3.0],
         size=8.4,
-        caption="Table 7.4 \u2014 Query D output (2 rows).",
+        caption="Table 7.4 \u2014 Query D output (3 rows).",
     )
     para(doc, "Ahmed Khan owns savings 1000 and checking 1001; Bilal Siddiqui owns savings 1002 and checking "
-              "1003. `INTERSECT` removes duplicates implicitly, so each person appears once even if they own "
-              "several accounts of the same kind. `ORDER BY 1` is used because Oracle does not allow an "
-              "`ORDER BY` on a column alias in a set operation.")
+              "1003; Sana Iqbal owns savings 1006 and is a joint holder on checking 1013. `INTERSECT` removes "
+              "duplicates implicitly, so each person appears once even if they own several accounts of the "
+              "same kind. `ORDER BY 1` is used because Oracle does not allow an `ORDER BY` on a column alias "
+              "in a set operation.")
 
     # ---------------- Query E ----------------
     doc.add_heading("7.5 Query E \u2014 Owners with no transactions (MINUS)", level=2)
@@ -328,16 +338,16 @@ ORDER BY 1;""")
     data_table(
         doc,
         ["PersonID", "OwnerName"],
-        [["6", "Zainab Raza"]],
+        [["6", "Zainab Raza"], ["18", "Hina Baig"], ["29", "Mehwish Akhtar"]],
         widths=[1.6, 3.0],
         size=8.4,
-        caption="Table 7.5 \u2014 Query E output (1 row).",
+        caption="Table 7.5 \u2014 Query E output (3 rows).",
     )
-    para(doc, "Zainab Raza owns account 1004, which was deliberately left without transactions. `MINUS` "
-              "returns rows from the first query that do not appear in the second, and \u2014 unlike "
-              "`NOT IN` \u2014 it treats `NULL`s consistently and removes duplicates. Note that the persons "
-              "whose account was cascade-deleted (7 and 10) do **not** appear here, because they no longer "
-              "own any account at all.")
+    para(doc, "Zainab Raza owns account 1004 and Hina Baig and Mehwish Akhtar jointly own 1010 \u2014 both "
+              "accounts were deliberately left without transactions. `MINUS` returns rows from the first "
+              "query that do not appear in the second, and \u2014 unlike `NOT IN` \u2014 it treats `NULL`s "
+              "consistently and removes duplicates. Note that the persons whose account was cascade-deleted "
+              "(7 and 10) do **not** appear here, because they no longer own any account at all.")
 
     # ---------------- Query F ----------------
     doc.add_heading("7.6 Query F \u2014 Customers and employees with a role label (UNION)", level=2)
@@ -360,27 +370,34 @@ ORDER BY 1, 3;""")
             ["4", "Ayesha Malik", "Customer"], ["5", "Omar Farooq", "Customer"],
             ["6", "Zainab Raza", "Customer"], ["7", "Hamza Tariq", "Customer"],
             ["8", "Elena Rostova", "Employee"], ["9", "Marcus Chen", "Employee"],
+            ["14", "Sana Iqbal", "Customer"], ["15", "Usman Sheikh", "Customer"],
+            ["16", "Maria Santos", "Customer"], ["17", "Arjun Mehta", "Customer"],
+            ["18", "Hina Baig", "Customer"], ["19", "Tariq Mahmood", "Employee"],
+            ["20", "Chen Wei", "Employee"], ["21", "Sarah O'Connor", "Customer"],
+            ["22", "Imran Shah", "Customer"], ["23", "Nida Aslam", "Customer"],
+            ["24", "David Kim", "Employee"], ["25", "Rabia Hussain", "Customer"],
+            ["26", "Kashif Ali", "Employee"], ["28", "Sohail Ahmed", "Employee"],
         ],
         widths=[1.2, 2.4, 1.9],
         size=8.0,
-        caption="Table 7.6 \u2014 Query F output (10 rows).",
+        caption="Table 7.6 \u2014 Query F output (24 rows).",
     )
     para(doc, "`UNION` (not `UNION ALL`) is essential here: the two branches of the query are distinct "
               "because of the `RoleLabel` literal, so a person in both roles correctly yields **two** rows. "
               "Ahmed Khan appearing twice is the visible proof of the overlapping specialisation from "
-              "Section 3.1. Persons 10\u201313 do not appear because they hold neither role.")
+              "Section 3.1. Persons 10\u201313, 27, 29 and 30 do not appear because they hold neither role.")
 
     doc.add_heading("7.7 Query Summary", level=2)
     data_table(
         doc,
         ["Query", "Feature demonstrated", "Tables used", "Rows"],
         [
-            ["A", "INNER JOIN across 4 tables, filtering, multi-key ORDER BY", "BRANCH, ACCOUNT, ACCOUNT_OWNER, PERSON", "3"],
+            ["A", "INNER JOIN across 4 tables, filtering, multi-key ORDER BY", "BRANCH, ACCOUNT, ACCOUNT_OWNER, PERSON", "6"],
             ["B", "Aggregate functions with GROUP BY", "BRANCH, ACCOUNT", "3"],
-            ["C", "Scalar subquery in WHERE and in SELECT", "PERSON, ACCOUNT_OWNER, ACCOUNT", "3"],
-            ["D", "INTERSECT", "PERSON, ACCOUNT_OWNER, SAVINGS_ACCOUNT, CHECKING_ACCOUNT", "2"],
-            ["E", "MINUS", "PERSON, ACCOUNT_OWNER, TRANSACTION_LOG", "1"],
-            ["F", "UNION with a literal label column", "CUSTOMER, EMPLOYEE, PERSON", "10"],
+            ["C", "Scalar subquery in WHERE and in SELECT", "PERSON, ACCOUNT_OWNER, ACCOUNT", "7"],
+            ["D", "INTERSECT", "PERSON, ACCOUNT_OWNER, SAVINGS_ACCOUNT, CHECKING_ACCOUNT", "3"],
+            ["E", "MINUS", "PERSON, ACCOUNT_OWNER, TRANSACTION_LOG", "3"],
+            ["F", "UNION with a literal label column", "CUSTOMER, EMPLOYEE, PERSON", "24"],
         ],
         widths=[0.55, 2.75, 2.5, 0.55],
         size=8.2,
