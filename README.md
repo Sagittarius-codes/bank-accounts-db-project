@@ -7,7 +7,7 @@ Two complete implementations of the same banking domain, served from one React U
 
 | Edition | Database | What it demonstrates |
 |---|---|---|
-| **Oracle edition** | Oracle Database on Oracle FreeSQL | 12 normalised relations (BCNF), EER constructs, triggers, constraint tests, six analytical queries |
+| **Oracle edition** | Oracle Database 23ai Free (local) or Oracle FreeSQL | 12 normalised relations (BCNF), EER constructs, triggers, constraint tests, six analytical queries |
 | **MongoDB edition** | MongoDB (local) | 11 document collections with JSON Schema validators, role-based banking app (admin / manager / teller / customer), 23 demo logins, 566 seeded transactions |
 
 The header of the UI has a **data-source switch**: `Oracle FreeSQL` opens the read-only analytics console, `MongoDB` opens the authenticated banking application.
@@ -80,14 +80,22 @@ Log in with any account from `CREDENTIALS.md`. The shared demo passwords are:
 
 Run the API tests with `cd backend; npm test` (uses a separate `pakbank_test` database).
 
-### 2.2 Oracle edition (needs FreeSQL credentials)
+### 2.2 Oracle edition
 
-1. Sign in at **freesql.com**, open **SQL Worksheet** on your schema.
-2. In **Connect to the Database**, generate the schema password and copy the TCPS connect string.
-3. Put `DB_USER`, `DB_PASSWORD`, `DB_CONNECT_STRING` into `backend/.env`.
-4. In the worksheet run, in order: `sql/schema.sql` → `sql/data.sql` → `sql/queries.sql` → `sql/constraint_tests.sql` (one statement at a time).
+**Option A \u2014 Oracle FreeSQL (course environment):** sign in at freesql.com, open **SQL Worksheet** on your schema, generate the schema password and copy the TCPS connect string, put `DB_USER`, `DB_PASSWORD`, `DB_CONNECT_STRING` into `backend/.env`, then run `sql/schema.sql` → `sql/data.sql` → `sql/queries.sql` → `sql/constraint_tests.sql` (one statement at a time).
 
-`schema.sql` starts with a safe cleanup that drops only this project's objects, so it can be re-run at any time. No `CREATE DATABASE`, `CREATE USER`, tablespace or DBA commands are used, and there are no SQL*Plus-only commands.
+**Option B \u2014 local Oracle Database 23ai Free + SQL Developer (what was actually run):**
+- Database: Oracle Database 23ai Free on Windows, home `D:\Installed\dbhomeFree`, listener on `localhost:1521`, PDB service `FREEPDB1`.
+- SQL Developer connection: host `localhost`, port `1521`, service name `FREEPDB1`, user `banklab`, password `BankLab_2026!` (demo schema created for this project).
+- Run a script from the command line with the included runner:
+  ```powershell
+  cd backend
+  node scripts/run-sql.js ../sql/schema.sql
+  node scripts/run-sql.js ../sql/data.sql
+  node scripts/run-sql.js ../sql/queries.sql
+  node scripts/run-sql.js ../sql/constraint_tests.sql --expect-errors
+  ```
+- `schema.sql` starts with a safe cleanup that drops only this project's objects, so it can be re-run at any time. No `CREATE DATABASE`, `CREATE USER`, tablespace or DBA commands are used by the project scripts, and there are no SQL*Plus-only commands.
 
 ---
 
@@ -148,8 +156,8 @@ server (not just hidden in the UI), and an audit log for sensitive actions.
 
 | Item | Status |
 |---|---|
-| Oracle SQL scripts on a live FreeSQL schema | **Not executed here** — no FreeSQL credentials in this environment. Run them in the worksheet after adding credentials. |
-| Oracle data/query logic | **Verified locally** with `scripts/validate_sqlite.py`, which replays the real `data.sql`, `queries.sql` and `constraint_tests.sql` against an equivalent SQLite schema: all row counts matched, all 6 queries returned rows (6, 3, 7, 3, 3, 24), all 4 constraint tests were rejected. This validates logic, **not** Oracle execution. |
+| Oracle SQL scripts | **Executed on Oracle Database 23ai Free (local)**: `schema.sql` 25 statements OK, `data.sql` 190 statements OK with the documented row counts, `queries.sql` returned 6/3/7/3/3/24 rows, `constraint_tests.sql` produced the 4 expected `ORA-02290` failures. The FreeSQL browser worksheet itself was not available. |
+| Oracle data/query logic | Also **verified independently** with `scripts/validate_sqlite.py`, which replays the same SQL files against an equivalent SQLite schema. |
 | MongoDB API | **11/11 integration tests pass** (`backend: npm test`) covering auth, role scoping, transfers, insufficient funds, teller branch limits, loan approval/disbursement, admin role changes, validators and seed invariants. |
 | Frontend | `npm run build` succeeds; all four role workspaces, the login flow and the Oracle↔MongoDB source switch were exercised in a real browser with Playwright. |
 | Report | Generated and rendered to PDF for layout review (50 pages). |

@@ -243,6 +243,19 @@ def build_appendix_b(doc):
               "this project\u2019s twelve tables, three sequences and two triggers, then recreates them; follow "
               "it with `data.sql`. No other object in the schema is touched.")
 
+    doc.add_heading("B.1.1 Local Oracle alternative", level=3)
+    para(doc, "If FreeSQL is unavailable, the identical scripts run on a local **Oracle Database 23ai Free** "
+              "installation (Windows). The project schema used for the verification run was `BANKLAB` in the "
+              "`FREEPDB1` pluggable database, and the scripts were executed with the bundled runner:")
+    code_block(doc, """cd backend
+node scripts/run-sql.js ../sql/schema.sql
+node scripts/run-sql.js ../sql/data.sql
+node scripts/run-sql.js ../sql/queries.sql
+node scripts/run-sql.js ../sql/constraint_tests.sql --expect-errors""")
+    para(doc, "In **SQL Developer** create a connection with host `localhost`, port `1521`, service name "
+              "`FREEPDB1`, user `BANKLAB` and the schema password, then open the same files in a worksheet. "
+              "The scripts do not depend on FreeSQL-specific features \u2014 only on a normal Oracle schema.")
+
     doc.add_heading("B.2 Backend", level=2)
     code_block(doc, """cd backend
 npm install
