@@ -38,7 +38,11 @@ async function initPool() {
 
 function getPool() {
   if (!pool) {
-    throw new Error('Oracle connection pool has not been initialized.');
+    const err = new Error(
+      'Oracle FreeSQL is not configured on this server. Add DB_USER, DB_PASSWORD and DB_CONNECT_STRING to backend/.env.'
+    );
+    err.errorNum = 12541; // TNS: no listener - mapped to HTTP 503 by the API
+    throw err;
   }
   return pool;
 }

@@ -1,14 +1,20 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 const { initPool, closePool, query } = require('./db');
+const { initMongo, closeMongo } = require('./mongo/db');
+const mongoRoutes = require('./mongo/routes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:5173';
 
-app.use(cors({ origin: CORS_ORIGIN }));
+app.use(cors({ origin: CORS_ORIGIN, credentials: true }));
 app.use(express.json());
+app.use(cookieParser());
+
+const availability = { oracle: false, mongo: false };
 
 /**
  * Centralized Oracle error responder — returns clean JSON including ORA code.
@@ -272,6 +278,26 @@ app.get('/api/loans', async (_req, res) => {
   }
 });
 
+// Data-source availability for the UI switch
+app.get('/api/sources', (_req, res) => {
+  res.json({
+    oracle: { available: availability.oracle, label: 'Oracle FreeSQL' },
+    mongo: { available: availability.mongo, label: 'MongoDB' },
+  });
+});
+
+// MongoDB-backed banking application (auth, role-based views, operations)
+app.use('/api/mongo', mongoRoutes);
+
+// Global error handler (Mongo/HTTP errors raised by async routes)
+app.use((err, _req, res, _next) => {
+  const status = err.status || (err.code === 11000 ? 409 : 500);
+  const message =
+    err.code === 11000 ? 'A record with that unique value already exists.' : err.message || 'Unexpected error';
+  if (status >= 500) console.error('[API Error]', err);
+  res.status(status).json({ error: message, details: err.details || null });
+});
+
 // Fallback 404 for unknown routes
 app.use((req, res) => {
   res.status(404).json({
@@ -284,23 +310,38 @@ app.use((req, res) => {
 async function start() {
   try {
     await initPool();
+    availability.oracle = true;
     console.log('Oracle FreeSQL Thin-mode connection pool created.');
-    app.listen(PORT, () => {
-      console.log(`Bank Accounts API listening on http://localhost:${PORT}`);
-    });
   } catch (err) {
-    console.error('Failed to start server:', err.message);
+    console.warn(`Oracle source unavailable: ${err.message}`);
+  }
+
+  try {
+    await initMongo();
+    availability.mongo = true;
+    console.log('MongoDB source connected.');
+  } catch (err) {
+    console.warn(`MongoDB source unavailable: ${err.message}`);
+  }
+
+  if (!availability.oracle && !availability.mongo) {
+    console.error('Neither Oracle nor MongoDB is available - check backend/.env.');
     process.exit(1);
   }
+
+  app.listen(PORT, () => {
+    console.log(`Bank Accounts API listening on http://localhost:${PORT}`);
+    console.log(`  Oracle: ${availability.oracle ? 'available' : 'not configured'} | MongoDB: ${availability.mongo ? 'available' : 'unavailable'}`);
+  });
 }
 
 async function shutdown(signal) {
-  console.log(`\nReceived ${signal}. Closing Oracle pool...`);
+  console.log(`\nReceived ${signal}. Closing database connections...`);
   try {
-    await closePool();
+    await Promise.allSettled([closePool(), closeMongo()]);
     process.exit(0);
   } catch (err) {
-    console.error('Error closing Oracle pool:', err.message);
+    console.error('Error closing connections:', err.message);
     process.exit(1);
   }
 }
