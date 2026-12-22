@@ -80,7 +80,8 @@ def build_cover(doc):
     p.paragraph_format.space_after = Pt(26)
     r = p.add_run(
         "A BCNF-normalised Oracle database hosted on Oracle FreeSQL, exposed through a\n"
-        "Node.js / Express REST API and visualised in a React dashboard"
+        "Node.js / Express REST API and visualised in a React dashboard \u2014 with a MongoDB edition\n"
+        "and role-based banking views in the same UI"
     )
     r.italic = True
     r.font.size = Pt(10.5)

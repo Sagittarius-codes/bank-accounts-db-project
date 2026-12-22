@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { SourceSwitch } from '@/components/SourceSwitch';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { AccountDialog } from '@/components/AccountDialog';
 import { OverviewView } from '@/views/OverviewView';
@@ -173,6 +174,7 @@ export default function App() {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
+            <SourceSwitch current="oracle" />
             <label className="flex items-center gap-2 text-xs text-muted-foreground" htmlFor="city-filter">
               <span className="hidden sm:inline">City</span>
               <Select
@@ -236,7 +238,7 @@ export default function App() {
                 Data source
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                Oracle FreeSQL via the Express API. A MongoDB source switch is added in the next phase.
+                Oracle FreeSQL via the Express API. Use the source switch in the header to open the MongoDB banking app.
               </p>
             </div>
             <p className="px-1 text-[10px] leading-relaxed text-muted-foreground">

@@ -24,6 +24,16 @@ const money = (min, max) => Math.round(randInt(min, max) / 500) * 500;
 const pad = (n, width) => String(n).padStart(width, '0');
 const iso = (y, m, d, h = 10, mi = 0) => new Date(Date.UTC(y, m - 1, d, h, mi));
 
+// Dates never fall after "today" (2026-12-22) so the demo data looks plausible.
+const PAST_BASE = Date.UTC(2026, 0, 1);
+const randomPastDate = () =>
+  new Date(
+    PAST_BASE +
+      randInt(0, 354) * 86400000 +
+      randInt(8, 18) * 3600000 +
+      randInt(0, 59) * 60000
+  );
+
 const slug = (s) =>
   s
     .toLowerCase()
@@ -232,7 +242,7 @@ function buildSeed() {
         transactionNo: txnNo++,
         accountNo: account.accountNo,
         branchId: account.branchId,
-        date: iso(2026, randInt(1, 12), randInt(1, 28), randInt(8, 18), randInt(0, 59)),
+        date: randomPastDate(),
         amount,
         type,
         initiator,
@@ -342,7 +352,7 @@ function buildSeed() {
         bankName: k === 0 ? 'PakBank' : pick(['HBL', 'Meezan Bank', 'UBL']),
         accountNo: `${randInt(10000000, 99999999)}`,
         nickname: k === 0 ? 'Family' : 'Business',
-        createdAt: iso(2026, randInt(1, 11), randInt(1, 28)),
+        createdAt: randomPastDate(),
       });
     }
   });
@@ -359,7 +369,7 @@ function buildSeed() {
           ? 'Your account has been successfully linked to the online portal.'
           : 'A new monthly statement has been generated for your accounts.',
       read: i % 3 === 0,
-      createdAt: iso(2026, 12, Math.min(28, i + 1), 9),
+      createdAt: randomPastDate(),
     });
   });
   const auditActions = [
@@ -367,17 +377,31 @@ function buildSeed() {
     ['loan_decision', 'Reviewed a loan application'], ['account_freeze', 'Froze an account'],
     ['user_role_update', 'Updated a user role'], ['account_open', 'Opened a new account'],
   ];
+  const entityByAction = {
+    login: 'session',
+    transfer: 'account',
+    loan_decision: 'loan',
+    account_freeze: 'account',
+    user_role_update: 'user',
+    account_open: 'account',
+  };
   for (let i = 0; i < 30; i++) {
     const [action, detail] = auditActions[i % auditActions.length];
     const actor = users[i % users.length];
+    const entity = entityByAction[action] || 'system';
+    const entityId =
+      entity === 'account' ? String(1000 + (i % 48)) :
+      entity === 'loan' ? String(7001 + (i % 16)) :
+      entity === 'user' ? actor.email :
+      `S-${1000 + i}`;
     auditLogs.push({
       actorEmail: actor.email,
       actorRole: actor.role,
       action,
       detail,
-      entity: pick(['account', 'loan', 'user', 'transaction']),
-      entityId: String(randInt(1000, 1047)),
-      createdAt: iso(2026, 12, Math.min(28, i + 1), 8 + (i % 10), i % 60),
+      entity,
+      entityId,
+      createdAt: randomPastDate(),
     });
   }
 

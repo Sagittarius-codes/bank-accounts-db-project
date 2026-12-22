@@ -16,6 +16,7 @@ import rpt_front
 import rpt_norm
 import rpt_impl
 import rpt_tail
+import rpt_mongo
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "report" / "Project_Report.docx"
@@ -154,6 +155,7 @@ def main():
     rpt_tail.build_section_9(doc)
     rpt_tail.build_appendix_a(doc)
     rpt_tail.build_appendix_b(doc)
+    rpt_mongo.build_appendix_c(doc)
 
     # Start every top-level section on a fresh page (the appendix sections already
     # begin on a new page because they are new Word sections).
