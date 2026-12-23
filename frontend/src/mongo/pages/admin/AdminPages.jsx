@@ -389,6 +389,7 @@ export function AdminLoans() {
   const [message, setMessage] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [confirm, setConfirm] = useState(null);
+  const [working, setWorking] = useState(false);
   const { data, loading, error, run } = useApi(
     () => mongoApi.get('/admin/loans', { params: { status } }).then((r) => r.data),
     [status]
@@ -410,8 +411,10 @@ export function AdminLoans() {
       await mongoApi.post(`/admin/loans/${loan.loanNo}/disburse`);
       setMessage(`Loan ${loan.loanNo} disbursed.`);
       await run();
+      return true;
     } catch (err) {
       setActionError(err?.response?.data?.message || err.message);
+      return false;
     }
   };
   const reverse = async (loan) => {
@@ -420,16 +423,19 @@ export function AdminLoans() {
       await mongoApi.post(`/admin/loans/${loan.loanNo}/reverse-disbursement`);
       setMessage(`Loan ${loan.loanNo} disbursement reversed.`);
       await run();
+      return true;
     } catch (err) {
       setActionError(err?.response?.data?.message || err.message);
+      return false;
     }
   };
   const confirmAction = async () => {
     const pending = confirm;
-    setConfirm(null);
-    if (!pending) return;
-    if (pending.type === 'disburse') await disburse(pending.loan);
-    else await reverse(pending.loan);
+    if (!pending || working) return;
+    setWorking(true);
+    const ok = pending.type === 'disburse' ? await disburse(pending.loan) : await reverse(pending.loan);
+    setWorking(false);
+    if (ok) setConfirm(null);
   };
 
   return (
@@ -470,9 +476,9 @@ export function AdminLoans() {
                             <Button size="sm" variant="outline" onClick={() => decide(l, 'rejected')}>Reject</Button>
                           </>
                         ) : null}
-                        {l.status === 'approved' ? <Button size="sm" variant="outline" onClick={() => setConfirm({ type: 'disburse', loan: l })}>Disburse</Button> : null}
+                        {l.status === 'approved' ? <Button size="sm" variant="outline" onClick={() => { setActionError(null); setConfirm({ type: 'disburse', loan: l }); }}>Disburse</Button> : null}
                         {l.status === 'active' && (l.payments || []).length === 0 && l.outstanding === l.principal ? (
-                          <Button size="sm" variant="destructive" onClick={() => setConfirm({ type: 'reverse', loan: l })}>Reverse</Button>
+                          <Button size="sm" variant="destructive" onClick={() => { setActionError(null); setConfirm({ type: 'reverse', loan: l }); }}>Reverse</Button>
                         ) : null}
                       </div>
                     </TableCell>
@@ -499,10 +505,17 @@ export function AdminLoans() {
                 ? 'The principal will be credited to the borrower’s active account.'
                 : 'The principal will be debited from the borrower’s account and the loan will return to approved. The reversal is recorded in the ledger and audit log.'}
             </p>
+            <ErrorNote error={actionError} />
             <div className="mt-3 flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setConfirm(null)}>Cancel</Button>
-              <Button size="sm" variant={confirm.type === 'reverse' ? 'destructive' : 'default'} onClick={confirmAction}>
-                Confirm
+              <Button type="button" variant="outline" size="sm" disabled={working} onClick={() => setConfirm(null)}>Cancel</Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={confirm.type === 'reverse' ? 'destructive' : 'default'}
+                disabled={working}
+                onClick={confirmAction}
+              >
+                {working ? 'Working…' : 'Confirm'}
               </Button>
             </div>
           </div>
